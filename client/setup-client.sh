@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Intranet developer workstation bootstrap script (macOS / Linux)
+#   1. Verifies Node.js & npm
+#   2. Optionally configures intranet private CA trust (npm cafile + NODE_EXTRA_CA_CERTS)
+#   3. Installs @astron-team/skillhub globally from the intranet Verdaccio Artifact Mirror
+#   4. Persists the intranet SkillHub registry URL in ~/.skillhub/config.json
+#   5. Ensures the universal ~/.agents/skills directory exists
+#
+# Usage:
+#   ./client/setup-client.sh \
+#     --skillhub-url https://skillhub.internal.example.com \
+#     --npm-registry http://192.0.2.10:4873 \
+#     [--ca-cert /path/to/internal-ca.crt] \
+#     [--set-global-npm] \
+#     [--cli-version latest]
+
+SKILLHUB_URL="${SKILLHUB_REGISTRY:-}"
+NPM_REGISTRY="${AIRGAP_NPM_REGISTRY:-}"
+CA_CERT="${NODE_EXTRA_CA_CERTS:-}"
+CLI_VERSION="latest"
+SET_GLOBAL_NPM=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --skillhub-url)
+      SKILLHUB_URL="$2"
+      shift 2
+      ;;
+    --npm-registry)
+      NPM_REGISTRY="$2"
+      shift 2
+      ;;
+    --ca-cert)
+      CA_CERT="$2"
+      shift 2
+      ;;
+    --cli-version)
+      CLI_VERSION="$2"
+      shift 2
+      ;;
+    --set-global-npm)
+      SET_GLOBAL_NPM=true
+      shift
+      ;;
+    -h|--help)
+      sed -n '3,18p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ -z "${SKILLHUB_URL}" || -z "${NPM_REGISTRY}" ]]; then
+  echo "ERROR: both --skillhub-url and --npm-registry are required." >&2
+  echo "Example: $0 --skillhub-url https://skillhub.internal.example.com --npm-registry http://192.0.2.10:4873" >&2
+  exit 1
+fi
+
+SKILLHUB_URL="${SKILLHUB_URL%/}"
+NPM_REGISTRY="${NPM_REGISTRY%/}"
+
+for cmd in node npm; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "ERROR: '$cmd' not found. Please install Node.js (v18+) first." >&2
+    exit 1
+  fi
+done
+
+if [[ -n "${CA_CERT}" ]]; then
+  if [[ ! -f "${CA_CERT}" ]]; then
+    echo "ERROR: CA cert file not found: ${CA_CERT}" >&2
+    exit 1
+  fi
+  CA_CERT="$(cd "$(dirname "${CA_CERT}")" && pwd)/$(basename "${CA_CERT}")"
+  echo "==> Configuring private CA trust (${CA_CERT})..."
+  export NODE_EXTRA_CA_CERTS="${CA_CERT}"
+  npm config set cafile "${CA_CERT}"
+  echo "    NOTE: Add this line to your ~/.bashrc or ~/.zshrc for future shells:"
+  echo "      export NODE_EXTRA_CA_CERTS=\"${CA_CERT}\""
+fi
+
+if [[ "${SET_GLOBAL_NPM}" == "true" ]]; then
+  echo "==> Setting global npm registry to ${NPM_REGISTRY}..."
+  npm config set registry "${NPM_REGISTRY}"
+else
+  echo "==> Scoping @astron-team npm registry to ${NPM_REGISTRY}..."
+  npm config set @astron-team:registry "${NPM_REGISTRY}"
+fi
+
+echo "==> Installing @astron-team/skillhub@${CLI_VERSION} from ${NPM_REGISTRY}..."
+npm install -g "@astron-team/skillhub@${CLI_VERSION}" \
+  --registry "${NPM_REGISTRY}" \
+  --no-audit \
+  --no-fund
+
+echo "==> Ensuring universal skills directory ~/.agents/skills exists..."
+mkdir -p "${HOME}/.agents/skills" "${HOME}/.skillhub"
+
+echo "==> Writing registry URL into ~/.skillhub/config.json (preserving existing keys)..."
+node -e '
+  const fs = require("fs");
+  const path = require("path");
+  const cfgPath = path.join(process.env.HOME, ".skillhub", "config.json");
+  let data = {};
+  if (fs.existsSync(cfgPath)) {
+    try { data = JSON.parse(fs.readFileSync(cfgPath, "utf8")); } catch {}
+  }
+  data.registry = process.argv[1];
+  fs.writeFileSync(cfgPath, JSON.stringify(data, null, 2) + "\n", "utf8");
+' "${SKILLHUB_URL}"
+
+echo ""
+echo "=================================================================="
+echo "Setup complete! Verified CLI version:"
+skillhub --version || true
+echo ""
+echo "Quick start (default universal directory: ~/.agents/skills):"
+echo "  1. Sign in via Authentik SSO (Device Flow):"
+echo "       skillhub login"
+echo "  2. Search skills:"
+echo "       skillhub search \"\""
+echo "  3. Install a skill globally (~/.agents/skills):"
+echo "       skillhub install <namespace>/<slug> --dir ~/.agents/skills"
+echo "  4. Install a skill into the current repo only (./.agents/skills):"
+echo "       skillhub install <namespace>/<slug> --dir ./.agents/skills"
+echo "  5. Check and apply updates:"
+echo "       skillhub outdated --dir ~/.agents/skills"
+echo "       skillhub upgrade <namespace>/<slug> --dir ~/.agents/skills"
+echo "=================================================================="

@@ -1,0 +1,18 @@
+# Local secrets & runtime configs
+deploy/.env
+deploy/oidc.env
+deploy/certs/*.crt
+deploy/certs/*.pem
+deploy/certs/cacerts
+
+# Generated offline transfer artifacts & staging caches
+dist/
+.local-test/
+online/.staging-storage/
+online/.sync-state/
+deploy/verdaccio/storage/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp

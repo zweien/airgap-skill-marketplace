@@ -1,0 +1,255 @@
+<div align="center">
+
+# Air-Gap Skill Marketplace
+
+**Turnkey offline deployment, air-gapped dependency sync, and developer tooling for a private Agent Skill Marketplace.**
+
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![SkillHub](https://img.shields.io/badge/iflytek%2Fskillhub-v0.2.29-2ea44f.svg)](https://github.com/iflytek/skillhub)
+[![Verdaccio](https://img.shields.io/badge/Artifact_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
+[![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
+[![Platform](https://img.shields.io/badge/Clients-Windows_%7C_macOS_%7C_Linux-lightgrey.svg)](#developer-workstation-setup)
+
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
+
+</div>
+
+---
+
+## Why This Project?
+
+Running AI Coding Agents (Claude Code, Cursor, Codex, OpenCode, Cline, Windsurf, etc.) inside an **air-gapped intranet** creates three immediate friction points when teams try to share reusable `SKILL.md` packages:
+
+1. **No public registry access** — developers cannot run `npx skills` or `npm install -g` against `npmjs.org` or public GitHub.
+2. **Untrusted skills are a supply-chain risk** — internal skills often bundle helper scripts and prompts that need automated security auditing before teammates install them.
+3. **Fragmented local paths & credentials** — teams need SSO login (OIDC), private CA trust injection, and one predictable install directory (`~/.agents/skills`).
+
+**Air-Gap Skill Marketplace** solves this end-to-end by packaging [`iflytek/skillhub`](https://github.com/iflytek/skillhub) (`v0.2.29`) together with an air-gapped **Verdaccio** npm Artifact Mirror, Authentik OIDC templates, internal OpenAI-compatible LLM security scanning, private CA truststore automation, cross-platform client bootstrap scripts, and a zero-risk local sandbox to verify your offline bundle before crossing the air gap.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Online["Internet Staging Machine"]
+        EB["export-bundle.{ps1,sh}"]
+        SD["sync-npm-delta.{ps1,sh}"]
+        VS["Staging Verdaccio<br/>(with npmjs uplink)"]
+        SD --> VS
+    end
+
+    subgraph Transfer["Air-Gap Transfer"]
+        OB["Offline Bundle (.tar.gz)<br/>Images + Verdaccio Delta + SHA256"]
+    end
+
+    subgraph Intranet["Air-Gapped Intranet"]
+        subgraph Stack["Docker Compose Stack"]
+            WEB["SkillHub Web"]
+            SRV["SkillHub Server<br/>(Local FS)"]
+            SCN["Skill Scanner<br/>(YARA + LLM)"]
+            DB[("PostgreSQL 16<br/>+ Redis 7")]
+            VER["Offline Verdaccio<br/>(no uplinks)"]
+            WEB --> SRV
+            SRV --> DB
+            SRV --> SCN
+        end
+
+        SSO["Authentik SSO<br/>(OIDC)"]
+        LLM["Internal LLM<br/>(OpenAI-compatible /v1)"]
+        DEV["Developer Workstation<br/>CLI -> ~/.agents/skills"]
+
+        SRV -. "OIDC Login" .-> SSO
+        SCN -. "Security Scan" .-> LLM
+        DEV -- "npm install -g CLI" --> VER
+        DEV -- "publish / search / install" --> WEB
+    end
+
+    EB --> OB
+    VS --> OB
+    OB --> Stack
+```
+
+---
+
+## Key Features
+
+| Capability | What's Included |
+|---|---|
+| **One-Click Offline Bundle** | Pulls pinned `linux/amd64` Docker images (`skillhub-server`, `skillhub-web`, `skillhub-scanner`, `postgres:16-alpine`, `redis:7-alpine`, `verdaccio:6`), pre-warms `@astron-team/skillhub` + transitive npm deps, and generates `MANIFEST.txt` & `SHA256SUMS.txt` on Windows or Linux/macOS. |
+| **Incremental npm Dependency Sync** | Maintain a persistent online staging Verdaccio storage; harvest new CLI tools, MCP servers, or Node deps on demand and export timestamped delta archives containing full `package.json` metadata + new `.tgz` tarballs for atomic intranet merge. |
+| **Isolated Local Sandbox** | `deploy/scripts/local-test.ps1` boots a fully isolated test stack (`skill-marketplace-local-test`) using your actual exported Verdaccio bundle and runs automated HTTP + offline `npm view` smoke checks before you ever transfer files into the intranet. |
+| **Authentik OIDC & Private CA Ready** | Dedicated `deploy/oidc.env.example` for Authentik OIDC (loaded cleanly via optional `env_file`) plus `deploy/scripts/build-truststore.sh` to inject your intranet root CA into both the JVM `cacerts` and Python `ca-bundle.pem` offline. |
+| **Internal LLM Security Scan** | Wires `skillhub-scanner` (Cisco AI Skill Scanner + YARA rules + LLM-as-a-judge) directly to your intranet OpenAI-compatible `/v1/chat/completions` endpoint, with synthetic benign & malicious canary fixtures to prove detection works. |
+| **Universal Agent Directory** | Cross-platform developer setup scripts (`setup-client.ps1` / `setup-client.sh`) configure npm, install `@astron-team/skillhub`, persist `~/.skillhub/config.json`, and target the universal `~/.agents/skills` directory (plus optional project-level `./.agents/skills`). |
+
+---
+
+## Quick Start
+
+### 1. Build the Offline Bundle (Internet-Connected Machine)
+
+**Windows (PowerShell):**
+```powershell
+powershell -ExecutionPolicy Bypass -File .\online\export-bundle.ps1
+```
+
+**macOS / Linux (Bash):**
+```bash
+./online/export-bundle.sh
+```
+
+This creates `dist/skillhub-offline-bundle-v0.2.29/` containing:
+- `docker-images-v0.2.29.tar.gz` — all 6 pinned container images
+- `verdaccio-storage-full.tar.gz` — pre-warmed offline npm mirror storage (`@astron-team/skillhub` + dependencies)
+- `skill-marketplace-files.tar.gz` — deployment manifests, scripts, docs, and seed skills
+- `MANIFEST.txt` & `SHA256SUMS.txt`
+
+### 2. Verify Locally Before Air-Gap Transfer (Optional, Windows)
+
+Spin up an isolated test instance right on your online machine (never touches `deploy/.env` or production data):
+
+```powershell
+# Start isolated test stack using the exported Verdaccio archive
+powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action up
+
+# Run automated health + offline npm mirror smoke checks
+powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action smoke
+
+# Open http://localhost:8088 (bootstrap admin: admin / ChangeMe!2026)
+# When done, remove test containers and temporary volumes:
+powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action clean
+```
+
+### 3. Import & Deploy Inside the Air-Gapped Intranet
+
+Transfer `dist/skillhub-offline-bundle-v0.2.29/` into your intranet server, then run:
+
+```bash
+mkdir -p /opt/airgap-skill-marketplace
+tar -xzf /path/to/skillhub-offline-bundle-v0.2.29/skill-marketplace-files.tar.gz -C /opt/airgap-skill-marketplace
+cd /opt/airgap-skill-marketplace
+
+# Verify SHA256, load Docker images, import Verdaccio storage, initialize deploy/.env
+./deploy/scripts/import-bundle.sh /path/to/skillhub-offline-bundle-v0.2.29
+```
+
+Next:
+1. Edit `deploy/.env` (`SKILLHUB_PUBLIC_BASE_URL`, `POSTGRES_PASSWORD`, `SKILL_SCANNER_LLM_*`).
+2. Copy `deploy/oidc.env.example` → `deploy/oidc.env` and configure your **Authentik OIDC** credentials.
+3. *(Optional)* If using an intranet private CA, place your root CA at `deploy/certs/internal-ca.crt`, run `./deploy/scripts/build-truststore.sh`, and uncomment the CA variables in `deploy/.env`.
+4. Launch the stack:
+   ```bash
+   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+   ```
+
+### 4. Developer Workstation Setup
+
+Developers only need Node.js (v18+) and network reachability to your intranet SkillHub & Verdaccio endpoints.
+
+**Windows (PowerShell):**
+```powershell
+powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
+  -SkillHubUrl "https://skillhub.internal.example.com" `
+  -NpmRegistry "http://192.0.2.10:4873"
+```
+
+**macOS / Linux (Bash):**
+```bash
+./client/setup-client.sh \
+  --skillhub-url "https://skillhub.internal.example.com" \
+  --npm-registry "http://192.0.2.10:4873"
+```
+
+*(Pass `-CaCert` / `--ca-cert` if your intranet HTTPS endpoints use a private CA.)*
+
+Daily developer workflow:
+```bash
+# Authenticate via Authentik SSO (OAuth Device Flow)
+skillhub login
+
+# Discover and install skills into the universal ~/.agents/skills directory
+skillhub search ""
+skillhub install team/code-review-checklist --dir ~/.agents/skills
+
+# Or install into the current repository only
+skillhub install team/code-review-checklist --dir ./.agents/skills
+
+# Publish a new skill and track updates
+skillhub publish ./my-skill --namespace team
+skillhub outdated --dir ~/.agents/skills
+skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
+```
+
+---
+
+## Incremental Air-Gap Dependency Sync
+
+Whenever a new npm package (CLI update, MCP server, or Skill script dependency) is needed inside the intranet:
+
+1. **Online machine** — harvest the package and export only changed package folders (complete `package.json` metadata + new `.tgz`):
+   ```bash
+   # Linux / macOS
+   ./online/sync-npm-delta.sh --pkg "<package>@<version>"
+   ```
+   ```powershell
+   # Windows
+   powershell -ExecutionPolicy Bypass -File .\online\sync-npm-delta.ps1 -ExtraPackages "<package>@<version>"
+   ```
+2. **Intranet server** — atomically merge the delta into the air-gapped Verdaccio volume and reload:
+   ```bash
+   ./deploy/scripts/import-npm-delta.sh /path/to/verdaccio-storage-delta-YYYYMMDD-HHMMSS.tar.gz
+   ```
+
+---
+
+## Repository Layout
+
+```text
+.
+├── online/                        # Internet-side packaging & incremental npm harvesting
+│   ├── export-bundle.{ps1,sh}     # Full Offline Bundle builder (images + npm + manifests)
+│   ├── sync-npm-delta.{ps1,sh}    # Incremental Verdaccio dependency harvester
+│   ├── npm-packages.txt           # Tracked npm packages to harvest
+│   └── verdaccio-staging.yaml     # Online staging Verdaccio config (with uplinks)
+├── deploy/                        # Intranet-side Docker Compose & operations scripts
+│   ├── docker-compose.yml         # SkillHub v0.2.29 (Local FS) + Offline Verdaccio
+│   ├── .env.example               # Intranet environment template
+│   ├── oidc.env.example           # Authentik OIDC template (optional env_file)
+│   ├── verdaccio/config.yaml      # Strictly air-gapped Verdaccio config (no uplinks)
+│   ├── certs/README.md            # Private CA truststore guide
+│   └── scripts/
+│       ├── import-bundle.sh       # Intranet full Offline Bundle importer
+│       ├── import-npm-delta.sh    # Intranet incremental Verdaccio merger
+│       ├── build-truststore.sh    # Offline JVM cacerts + Python ca-bundle builder
+│       └── local-test.ps1         # Isolated local sandbox & smoke-test harness
+├── client/                        # Cross-platform developer workstation setup
+│   ├── setup-client.ps1           # Windows PowerShell bootstrap (uses npm.cmd)
+│   └── setup-client.sh            # macOS / Linux Bash bootstrap
+├── skills/                        # Cold-start seed skills & PoC test fixtures
+│   ├── seed/                      # Authoring guide, code review, git commit skills
+│   └── poc-test/                  # Benign skill + synthetic security-scanner canary
+├── docs/
+│   ├── poc-runbook.md             # 5-point PoC Go/No-Go verification runbook (ZH)
+│   └── adr/                       # Architecture Decision Records
+└── GLOSSARY.md                    # Ubiquitous domain language
+```
+
+---
+
+## Documentation & Governance
+
+- **[GLOSSARY.md](./GLOSSARY.md)** — Canonical domain terminology (`Skill`, `Skill Marketplace`, `Security Scan`, `Team Namespace`, `Global Scope`, `Promotion`, `Offline Bundle`, `Artifact Mirror`).
+- **[ADR-0001](./docs/adr/0001-adopt-skillhub-via-offline-poc.md)** — Why we adopt `iflytek/skillhub` via a time-boxed offline PoC before considering a custom Git-native build.
+- **[ADR-0002](./docs/adr/0002-offline-verdaccio-sync-for-cli-and-deps.md)** — Why we pair an air-gapped Verdaccio mirror with incremental online-to-offline storage sync.
+- **[PoC Runbook](./docs/poc-runbook.md)** — Step-by-step 5-point Go/No-Go acceptance checklist and air-gap troubleshooting matrix.
+
+---
+
+## Acknowledgements
+
+- Powered by [`iflytek/skillhub`](https://github.com/iflytek/skillhub) (Apache 2.0) and [`verdaccio/verdaccio`](https://github.com/verdaccio/verdaccio).
+
+## License
+
+Licensed under the [Apache License 2.0](./LICENSE).

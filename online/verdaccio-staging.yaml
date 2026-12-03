@@ -1,0 +1,43 @@
+# Online staging Verdaccio configuration
+# Used ONLY on an internet-connected machine to harvest npm packages and
+# transitive dependencies into a persistent staging storage directory.
+
+storage: /verdaccio/storage
+
+auth:
+  htpasswd:
+    file: /verdaccio/conf/htpasswd
+    max_users: -1
+
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+    timeout: 60s
+    maxage: 2m
+    max_fails: 5
+  # Optional China mirror fallback (uncomment if npmjs.org is slow):
+  # npmmirror:
+  #   url: https://registry.npmmirror.com/
+  #   timeout: 60s
+
+packages:
+  "@*/*":
+    access: $all
+    publish: $authenticated
+    unpublish: $authenticated
+    proxy: npmjs
+
+  "**":
+    access: $all
+    publish: $authenticated
+    unpublish: $authenticated
+    proxy: npmjs
+
+publish:
+  allow_offline: false
+
+middlewares:
+  audit:
+    enabled: false
+
+log: { type: stdout, format: pretty, level: info }

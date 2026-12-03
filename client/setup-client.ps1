@@ -1,0 +1,113 @@
+<#
+.SYNOPSIS
+  Intranet developer workstation bootstrap script (Windows PowerShell).
+  1. Verifies Node.js & npm
+  2. Optionally configures intranet private CA trust (npm cafile + user NODE_EXTRA_CA_CERTS)
+  3. Installs @astron-team/skillhub globally from the intranet Verdaccio Artifact Mirror
+  4. Persists the intranet SkillHub registry URL in ~/.skillhub/config.json
+  5. Ensures the universal ~/.agents/skills directory exists
+
+.EXAMPLE
+  .\client\setup-client.ps1 `
+    -SkillHubUrl "https://skillhub.internal.example.com" `
+    -NpmRegistry "http://192.0.2.10:4873"
+
+.EXAMPLE
+  .\client\setup-client.ps1 `
+    -SkillHubUrl "https://skillhub.internal.example.com" `
+    -NpmRegistry "https://npm.internal.example.com" `
+    -CaCert "C:\certs\internal-ca.crt" `
+    -SetGlobalNpm
+#>
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory = $true)]
+  [string]$SkillHubUrl,
+
+  [Parameter(Mandatory = $true)]
+  [string]$NpmRegistry,
+
+  [string]$CaCert = "",
+  [string]$CliVersion = "latest",
+  [switch]$SetGlobalNpm
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$SkillHubUrl = $SkillHubUrl.TrimEnd('/')
+$NpmRegistry = $NpmRegistry.TrimEnd('/')
+
+foreach ($cmd in @("node", "npm.cmd")) {
+  if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
+    throw "Required command '$cmd' not found in PATH. Please install Node.js (v18+) first."
+  }
+}
+
+if (-not [string]::IsNullOrWhiteSpace($CaCert)) {
+  if (-not (Test-Path $CaCert)) {
+    throw "CA cert file not found: $CaCert"
+  }
+  $ResolvedCa = (Resolve-Path $CaCert).Path
+  Write-Host "==> Configuring private CA trust ($ResolvedCa)..."
+  $env:NODE_EXTRA_CA_CERTS = $ResolvedCa
+  [Environment]::SetEnvironmentVariable("NODE_EXTRA_CA_CERTS", $ResolvedCa, "User")
+  & npm.cmd config set cafile $ResolvedCa
+  if ($LASTEXITCODE -ne 0) { throw "npm config set cafile failed" }
+}
+
+if ($SetGlobalNpm) {
+  Write-Host "==> Setting global npm registry to $NpmRegistry..."
+  & npm.cmd config set registry $NpmRegistry
+} else {
+  Write-Host "==> Scoping @astron-team npm registry to $NpmRegistry..."
+  & npm.cmd config set "@astron-team:registry" $NpmRegistry
+}
+if ($LASTEXITCODE -ne 0) { throw "npm config set registry failed" }
+
+Write-Host "==> Installing @astron-team/skillhub@$CliVersion from $NpmRegistry..."
+& npm.cmd install -g "@astron-team/skillhub@$CliVersion" `
+  --registry $NpmRegistry `
+  --no-audit `
+  --no-fund
+if ($LASTEXITCODE -ne 0) { throw "npm install failed with exit code $LASTEXITCODE" }
+
+$SkillsDir = Join-Path $HOME ".agents\skills"
+$SkillHubDir = Join-Path $HOME ".skillhub"
+Write-Host "==> Ensuring universal skills directory $SkillsDir exists..."
+New-Item -ItemType Directory -Force -Path $SkillsDir, $SkillHubDir | Out-Null
+
+$CfgPath = Join-Path $SkillHubDir "config.json"
+Write-Host "==> Writing registry URL into $CfgPath (preserving existing keys)..."
+$CfgData = @{}
+if (Test-Path $CfgPath) {
+  try {
+    $Parsed = Get-Content -Raw -Encoding UTF8 $CfgPath | ConvertFrom-Json
+    foreach ($prop in $Parsed.PSObject.Properties) {
+      $CfgData[$prop.Name] = $prop.Value
+    }
+  } catch {
+    $CfgData = @{}
+  }
+}
+$CfgData["registry"] = $SkillHubUrl
+($CfgData | ConvertTo-Json -Depth 10) | Set-Content -Encoding UTF8 $CfgPath
+
+Write-Host ""
+Write-Host "=================================================================="
+Write-Host "Setup complete! Verified CLI version:"
+try { & skillhub.cmd --version } catch { Write-Host "(Restart terminal if 'skillhub' is not yet on PATH)" }
+Write-Host ""
+Write-Host "Quick start (default universal directory: $SkillsDir):"
+Write-Host "  1. Sign in via Authentik SSO (Device Flow):"
+Write-Host "       skillhub login"
+Write-Host "  2. Search skills:"
+Write-Host '       skillhub search ""'
+Write-Host "  3. Install a skill globally ($SkillsDir):"
+Write-Host '       skillhub install <namespace>/<slug> --dir "$HOME\.agents\skills"'
+Write-Host "  4. Install a skill into the current repo only (.\.agents\skills):"
+Write-Host '       skillhub install <namespace>/<slug> --dir ".\.agents\skills"'
+Write-Host "  5. Check and apply updates:"
+Write-Host '       skillhub outdated --dir "$HOME\.agents\skills"'
+Write-Host '       skillhub upgrade <namespace>/<slug> --dir "$HOME\.agents\skills"'
+Write-Host "=================================================================="

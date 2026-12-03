@@ -1,0 +1,39 @@
+# Intranet Air-Gapped Verdaccio Artifact Mirror Configuration
+# No external uplinks are configured so missing packages fail fast instead of
+# hanging on unreachable public npm endpoints.
+
+storage: /verdaccio/storage
+
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+
+# Strictly air-gapped: NO uplinks block.
+
+packages:
+  "@*/*":
+    access: $all
+    publish: $authenticated
+    unpublish: $authenticated
+
+  "**":
+    access: $all
+    publish: $authenticated
+    unpublish: $authenticated
+
+publish:
+  allow_offline: true
+  keep_readmes: false
+
+web:
+  enable: true
+  title: Intranet Air-Gapped npm Artifact Mirror
+
+middlewares:
+  audit:
+    enabled: false
+
+max_body_size: 100mb
+
+log: { type: stdout, format: pretty, level: info }
