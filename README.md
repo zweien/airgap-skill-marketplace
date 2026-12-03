@@ -223,9 +223,11 @@ Whenever a new npm package (CLI update, MCP server, or Skill script dependency) 
 │       ├── import-npm-delta.sh    # Intranet incremental Verdaccio merger
 │       ├── build-truststore.sh    # Offline JVM cacerts + Python ca-bundle builder
 │       └── local-test.ps1         # Isolated local sandbox & smoke-test harness
-├── client/                        # Cross-platform developer workstation setup
+├── client/                        # Cross-platform developer workstation setup & packaging
 │   ├── setup-client.ps1           # Windows PowerShell bootstrap (uses npm.cmd)
-│   └── setup-client.sh            # macOS / Linux Bash bootstrap
+│   ├── setup-client.sh            # macOS / Linux Bash bootstrap
+│   ├── pack-suite-bundle.ps1      # Package a folder of Skills into a SkillHub Suite Bundle ZIP
+│   └── pack-suite-bundle.sh       # macOS / Linux Suite Bundle packager
 ├── skills/                        # Cold-start seed skills & PoC test fixtures
 │   ├── seed/                      # Authoring guide, code review, git commit skills
 │   └── poc-test/                  # Benign skill + synthetic security-scanner canary

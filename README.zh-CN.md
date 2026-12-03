@@ -219,9 +219,11 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │       ├── import-npm-delta.sh    # 内网 npm 增量归档合并脚本
 │       ├── build-truststore.sh    # 离线构建 JVM cacerts 与 Python ca-bundle
 │       └── local-test.ps1         # 本机隔离测试环境与冒烟检查脚本
-├── client/                        # 跨平台研发客户端初始化脚本
+├── client/                        # 跨平台研发客户端初始化与套件打包脚本
 │   ├── setup-client.ps1           # Windows PowerShell 初始化脚本
-│   └── setup-client.sh            # macOS / Linux Bash 初始化脚本
+│   ├── setup-client.sh            # macOS / Linux Bash 初始化脚本
+│   ├── pack-suite-bundle.ps1      # 将一组本地 Skill 目录一键打包为 SkillHub Suite Bundle ZIP
+│   └── pack-suite-bundle.sh       # macOS / Linux Suite Bundle 打包脚本
 ├── skills/                        # 冷启动种子 Skill 与 PoC 验证测试集
 │   ├── seed/                      # 内部编写规范、代码审查、提交规范 Skill
 │   └── poc-test/                  # 正常验证包 + 安全扫描合成金丝雀
