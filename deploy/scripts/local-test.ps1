@@ -23,7 +23,9 @@ param(
   [int]$WebPort = 8088,
   [int]$ApiPort = 8080,
   [int]$VerdaccioPort = 4873,
+  [int]$PypiPort = 8081,
   [string]$VerdaccioArchive = "",
+  [string]$PypiArchive = "",
   [string]$LlmBaseUrl = "",
   [string]$LlmApiKey = "",
   [string]$LlmModel = "",
@@ -40,10 +42,11 @@ $TestDir = Join-Path $RootDir ".local-test"
 $TestEnv = Join-Path $TestDir ".env"
 $TestOverride = Join-Path $TestDir "compose.override.yml"
 $TestVerdaccioStorage = Join-Path $TestDir "verdaccio-storage"
+$TestPypiPackages = Join-Path $TestDir "pypi-packages"
 $ProjectName = "skill-marketplace-local-test"
 
 function Ensure-TestFiles {
-  New-Item -ItemType Directory -Force -Path $TestDir, $TestVerdaccioStorage | Out-Null
+  New-Item -ItemType Directory -Force -Path $TestDir, $TestVerdaccioStorage, $TestPypiPackages | Out-Null
 
   if ([string]::IsNullOrWhiteSpace($VerdaccioArchive)) {
     $Candidate = Join-Path $RootDir "dist\skillhub-offline-bundle-${SkillHubVersion}\verdaccio-storage-full.tar.gz"
@@ -65,6 +68,28 @@ function Ensure-TestFiles {
     Write-Warning "No Verdaccio offline archive found yet. Run online\export-bundle.ps1 first if you want @astron-team/skillhub pre-loaded in local Verdaccio."
   }
 
+  if ([string]::IsNullOrWhiteSpace($PypiArchive)) {
+    $PypiCandidate = Join-Path $RootDir "dist\skillhub-offline-bundle-${SkillHubVersion}\pypi-packages-full.tar.gz"
+    if (-not (Test-Path $PypiCandidate)) {
+      $LatestPypi = Get-ChildItem -Path (Join-Path $RootDir "dist") -Filter "pypi-packages-*.tar.gz" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+      if ($LatestPypi) { $PypiCandidate = $LatestPypi.FullName }
+    }
+    if (Test-Path $PypiCandidate) {
+      $PypiArchive = $PypiCandidate
+    }
+  }
+
+  if (-not [string]::IsNullOrWhiteSpace($PypiArchive) -and (Test-Path $PypiArchive)) {
+    $existingWheels = @(Get-ChildItem -Path $TestPypiPackages -Force -ErrorAction SilentlyContinue)
+    if ($existingWheels.Count -eq 0) {
+      Write-Host "==> Extracting PyPI offline archive into $TestPypiPackages ..."
+      & tar -xzf $PypiArchive -C $TestPypiPackages
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to extract $PypiArchive"
+      }
+    }
+  }
+
   if (-not (Test-Path $TestEnv)) {
     $bytes = New-Object byte[] 32
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -78,6 +103,7 @@ function Ensure-TestFiles {
       "POSTGRES_IMAGE=postgres:16-alpine"
       "REDIS_IMAGE=redis:7-alpine"
       "VERDACCIO_IMAGE=verdaccio/verdaccio:6"
+      "PYPISERVER_IMAGE=pypiserver/pypiserver:v2.3.2"
       "SKILLHUB_PUBLIC_BASE_URL=http://localhost:$WebPort"
       "SKILLHUB_TRUST_FORWARDED_PROTO=false"
       "SESSION_COOKIE_SECURE=false"
@@ -87,6 +113,8 @@ function Ensure-TestFiles {
       "API_PORT=$ApiPort"
       "VERDACCIO_BIND_ADDRESS=127.0.0.1"
       "VERDACCIO_PORT=$VerdaccioPort"
+      "PYPI_BIND_ADDRESS=127.0.0.1"
+      "PYPI_PORT=$PypiPort"
       "POSTGRES_BIND_ADDRESS=127.0.0.1"
       "POSTGRES_PORT=15432"
       "POSTGRES_DB=skillhub"
@@ -115,12 +143,16 @@ function Ensure-TestFiles {
 
   $VerdaccioStorageDockerPath = $TestVerdaccioStorage.Replace('\', '/')
   $VerdaccioConfigDockerPath = (Join-Path $RootDir "deploy\verdaccio\config.yaml").Replace('\', '/')
+  $PypiPackagesDockerPath = $TestPypiPackages.Replace('\', '/')
   $overrideContent = @"
 services:
   verdaccio:
     volumes: !override
       - "${VerdaccioConfigDockerPath}:/verdaccio/conf/config.yaml:ro"
       - "${VerdaccioStorageDockerPath}:/verdaccio/storage"
+  pypiserver:
+    volumes: !override
+      - "${PypiPackagesDockerPath}:/data/packages:ro"
 "@
   [System.IO.File]::WriteAllText($TestOverride, $overrideContent, (New-Object System.Text.UTF8Encoding($false)))
 }
@@ -144,6 +176,7 @@ switch ($Action) {
     Write-Host "  SkillHub Web UI  : http://localhost:$WebPort"
     Write-Host "  SkillHub API     : http://127.0.0.1:$ApiPort"
     Write-Host "  Offline Verdaccio: http://127.0.0.1:$VerdaccioPort"
+    Write-Host "  Offline PyPI     : http://127.0.0.1:$PypiPort/simple/"
     Write-Host "  Bootstrap Admin  : admin / ChangeMe!2026"
     Write-Host ""
     Write-Host "Next: run smoke checks with:"
@@ -168,12 +201,18 @@ switch ($Action) {
     $ping = Invoke-WebRequest -Uri "http://127.0.0.1:$VerdaccioPort/-/ping" -UseBasicParsing -TimeoutSec 5
     Write-Host "    Verdaccio /-/ping    : HTTP $($ping.StatusCode) $($ping.Content)"
 
-    Write-Host "==> [4/4] Verifying offline npm query against local Verdaccio..."
+    Write-Host "==> [4/5] Verifying offline npm query against local Verdaccio..."
     $pkgVersion = & npm.cmd view "@astron-team/skillhub" version --registry "http://127.0.0.1:$VerdaccioPort"
     if ($LASTEXITCODE -ne 0) {
       throw "Offline npm view @astron-team/skillhub failed against http://127.0.0.1:$VerdaccioPort"
     }
     Write-Host "    Offline CLI version  : @astron-team/skillhub@$($pkgVersion.Trim())"
+
+    Write-Host "==> [5/5] Checking air-gapped pypiserver health & /simple/ index..."
+    $pypiHealth = Invoke-WebRequest -Uri "http://127.0.0.1:$PypiPort/health" -UseBasicParsing -TimeoutSec 5
+    Write-Host "    PyPI /health         : HTTP $($pypiHealth.StatusCode)"
+    $pypiSimple = Invoke-WebRequest -Uri "http://127.0.0.1:$PypiPort/simple/" -UseBasicParsing -TimeoutSec 5
+    Write-Host "    PyPI /simple/        : HTTP $($pypiSimple.StatusCode)"
     Write-Host ""
     Write-Host "ALL SMOKE CHECKS PASSED!"
   }

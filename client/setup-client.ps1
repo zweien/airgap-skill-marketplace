@@ -27,6 +27,7 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$NpmRegistry,
 
+  [string]$PypiIndexUrl = "",
   [string]$CaCert = "",
   [string]$CliVersion = "latest",
   [switch]$SetGlobalNpm
@@ -92,6 +93,31 @@ if (Test-Path $CfgPath) {
 }
 $CfgData["registry"] = $SkillHubUrl
 ($CfgData | ConvertTo-Json -Depth 10) | Set-Content -Encoding UTF8 $CfgPath
+
+if (-not [string]::IsNullOrWhiteSpace($PypiIndexUrl)) {
+  $PypiUrl = $PypiIndexUrl.TrimEnd('/')
+  if (-not $PypiUrl.EndsWith("/simple")) {
+    $PypiUrl = "$PypiUrl/simple/"
+  } else {
+    $PypiUrl = "$PypiUrl/"
+  }
+  $PypiHost = ([System.Uri]$PypiUrl).Host
+  $PipDir = Join-Path $env:APPDATA "pip"
+  $PipIni = Join-Path $PipDir "pip.ini"
+  New-Item -ItemType Directory -Force -Path $PipDir | Out-Null
+
+  $pipLines = New-Object System.Collections.Generic.List[string]
+  $pipLines.Add("[global]")
+  $pipLines.Add("index-url = $PypiUrl")
+  if ($PypiUrl.StartsWith("http://")) {
+    $pipLines.Add("trusted-host = $PypiHost")
+  }
+  if (-not [string]::IsNullOrWhiteSpace($CaCert)) {
+    $pipLines.Add("cert = $((Resolve-Path $CaCert).Path)")
+  }
+  [System.IO.File]::WriteAllText($PipIni, ($pipLines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+  Write-Host "==> Configured pip offline index in $PipIni -> $PypiUrl"
+}
 
 Write-Host ""
 Write-Host "=================================================================="

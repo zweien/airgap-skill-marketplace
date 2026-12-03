@@ -9,9 +9,11 @@ deploy/certs/cacerts
 dist/
 .local-test/
 online/.staging-storage/
+online/.pypi-staging/
 online/.github-cache/
 online/.sync-state/
 deploy/verdaccio/storage/
+deploy/pypi/packages/
 
 # OS & editor files
 .DS_Store

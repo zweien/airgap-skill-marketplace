@@ -183,23 +183,25 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 
 ---
 
-## Incremental Air-Gap Dependency Sync
+## Incremental Air-Gap Dependency Sync (npm + Python)
 
-Whenever a new npm package (CLI update, MCP server, or Skill script dependency) is needed inside the intranet:
+Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill helper scripts like `python-docx`, `openpyxl`, `matplotlib`, `pymupdf`) are needed inside the intranet, use the **unified one-command sync**:
 
-1. **Online machine** — harvest the package and export only changed package folders (complete `package.json` metadata + new `.tgz`):
-   ```bash
-   # Linux / macOS
-   ./online/sync-npm-delta.sh --pkg "<package>@<version>"
-   ```
+1. **Online machine** — add packages to `online/npm-packages.txt` and/or `online/pypi-packages.txt` (or pass inline flags) and build a **single** delta archive (automatically downloads multi-platform Windows + Linux wheels for Python 3.11/3.12 via Docker, no host Python required):
    ```powershell
    # Windows
-   powershell -ExecutionPolicy Bypass -File .\online\sync-npm-delta.ps1 -ExtraPackages "<package>@<version>"
+   powershell -ExecutionPolicy Bypass -File .\online\sync-deps.ps1
    ```
-2. **Intranet server** — atomically merge the delta into the air-gapped Verdaccio volume and reload:
    ```bash
-   ./deploy/scripts/import-npm-delta.sh /path/to/verdaccio-storage-delta-YYYYMMDD-HHMMSS.tar.gz
+   # Linux / macOS
+   ./online/sync-deps.sh
    ```
+2. **Intranet server** — transfer that single `dist/deps-delta-*.tar.gz` file and import both npm (Verdaccio) and PyPI (`pypiserver`) in one command:
+   ```bash
+   ./deploy/scripts/import-deps.sh /path/to/deps-delta-YYYYMMDD-HHMMSS.tar.gz
+   ```
+
+*(Developers can configure both mirrors plus SkillHub CLI in one shot by passing `-PypiIndexUrl "http://192.0.2.10:8081/simple/"` / `--pypi-index-url` to `client/setup-client.{ps1,sh}`.)*
 
 ---
 

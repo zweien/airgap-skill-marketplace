@@ -179,23 +179,25 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 
 ---
 
-## 日常增量同步新 npm 依赖
+## 日常一键增量同步依赖（npm + Python）
 
-当内网需要新增或升级 CLI、MCP Server 或其他 npm 包时：
+当内网需要新增或升级 npm 包（CLI、MCP Server）或 Python 库（如公文套件所需的 `python-docx`、`openpyxl`、`lxml`、`matplotlib`、`pymupdf`）时，只需**外网 1 条命令 + 内网 1 条命令**：
 
-1. **外网机** — 按需提取并打出增量归档：
-   ```bash
-   # Linux / macOS
-   ./online/sync-npm-delta.sh --pkg "<package>@<version>"
-   ```
+1. **外网机** — 在 `online/npm-packages.txt` 或 `online/pypi-packages.txt` 中追加包名，运行统一提取脚本（PyPI 侧自动通过 Docker 容器跨平台拉取 Windows + Linux × Python 3.11/3.12 二进制 `.whl`，本机无需装 Python），打出**单个合并增量包**：
    ```powershell
    # Windows
-   powershell -ExecutionPolicy Bypass -File .\online\sync-npm-delta.ps1 -ExtraPackages "<package>@<version>"
+   powershell -ExecutionPolicy Bypass -File .\online\sync-deps.ps1
    ```
-2. **内网机** — 合并增量归档并平滑重载离线 Verdaccio：
    ```bash
-   ./deploy/scripts/import-npm-delta.sh /path/to/verdaccio-storage-delta-YYYYMMDD-HHMMSS.tar.gz
+   # Linux / macOS
+   ./online/sync-deps.sh
    ```
+2. **内网机** — 只需搬运这 1 个 `dist/deps-delta-*.tar.gz` 文件，一条命令自动识别并导入 Verdaccio 与 `pypiserver`：
+   ```bash
+   ./deploy/scripts/import-deps.sh /path/to/deps-delta-YYYYMMDD-HHMMSS.tar.gz
+   ```
+
+*(研发本机执行 `client/setup-client.{ps1,sh}` 时附带 `-PypiIndexUrl "http://192.0.2.10:8081/simple/"` / `--pypi-index-url` 参数，即可一步配齐 SkillHub CLI + 内网 npm 源 + 内网 pip 源。)*
 
 ---
 

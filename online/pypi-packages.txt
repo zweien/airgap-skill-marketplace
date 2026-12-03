@@ -1,0 +1,7 @@
+# One Python package spec per line (comments and blank lines are ignored).
+# Pre-populated with dependencies required by the gongwen Skills suite.
+python-docx
+openpyxl
+lxml
+matplotlib
+pymupdf

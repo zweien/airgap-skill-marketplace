@@ -19,8 +19,10 @@ param(
   [string]$PostgresImage = "postgres:16-alpine",
   [string]$RedisImage = "redis:7-alpine",
   [string]$VerdaccioImage = "verdaccio/verdaccio:6",
+  [string]$PypiServerImage = "pypiserver/pypiserver:v2.3.2",
   [string]$ImagePlatform = "linux/amd64",
-  [switch]$SkipImageSave
+  [switch]$SkipImageSave,
+  [switch]$SkipPypi
 )
 
 Set-StrictMode -Version Latest
@@ -44,7 +46,8 @@ $Images = @(
   "${SkillHubScannerImage}:${SkillHubVersion}",
   $PostgresImage,
   $RedisImage,
-  $VerdaccioImage
+  $VerdaccioImage,
+  $PypiServerImage
 )
 
 Write-Host "==> [1/4] Pulling Docker images (platform=$ImagePlatform)..."
@@ -92,7 +95,7 @@ if ($SkipImageSave) {
 }
 
 $VerdaccioTarGz = Join-Path $OutDir "verdaccio-storage-full.tar.gz"
-Write-Host "==> [3/4] Harvesting initial npm packages via staging Verdaccio..."
+Write-Host "==> [3/5] Harvesting initial npm packages via staging Verdaccio..."
 & (Join-Path $PSScriptRoot "sync-npm-delta.ps1") `
   -Full `
   -Output $VerdaccioTarGz `
@@ -101,8 +104,21 @@ if ($LASTEXITCODE -ne 0) {
   throw "sync-npm-delta.ps1 failed with exit code $LASTEXITCODE"
 }
 
+if (-not $SkipPypi) {
+  $PypiTarGz = Join-Path $OutDir "pypi-packages-full.tar.gz"
+  Write-Host "==> [4/5] Harvesting initial Python wheels via Docker pip download..."
+  & (Join-Path $PSScriptRoot "sync-pypi-delta.ps1") `
+    -Full `
+    -Output $PypiTarGz
+  if ($LASTEXITCODE -ne 0) {
+    throw "sync-pypi-delta.ps1 failed with exit code $LASTEXITCODE"
+  }
+} else {
+  Write-Host "==> [4/5] Skipping Python wheel harvest (-SkipPypi set)."
+}
+
 $FilesTarGz = Join-Path $OutDir "skill-marketplace-files.tar.gz"
-Write-Host "==> [4/4] Packaging repo assets and generating MANIFEST.txt + SHA256SUMS.txt..."
+Write-Host "==> [5/5] Packaging repo assets and generating MANIFEST.txt + SHA256SUMS.txt..."
 if (Test-Path $FilesTarGz) { Remove-Item -Force $FilesTarGz }
 & tar -czf $FilesTarGz -C $RootDir README.md README.zh-CN.md LICENSE GLOSSARY.md docs deploy client skills
 if ($LASTEXITCODE -ne 0) {

@@ -15,6 +15,7 @@ SKILLHUB_VERSION="${SKILLHUB_VERSION:-v0.2.29}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"
 REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
 VERDACCIO_IMAGE="${VERDACCIO_IMAGE:-verdaccio/verdaccio:6}"
+PYPISERVER_IMAGE="${PYPISERVER_IMAGE:-pypiserver/pypiserver:v2.3.2}"
 IMAGE_PLATFORM="${IMAGE_PLATFORM:-linux/amd64}"
 
 SKILLHUB_SERVER_IMAGE="${SKILLHUB_SERVER_IMAGE:-ghcr.io/iflytek/skillhub-server}:${SKILLHUB_VERSION}"
@@ -31,6 +32,7 @@ IMAGES=(
   "${POSTGRES_IMAGE}"
   "${REDIS_IMAGE}"
   "${VERDACCIO_IMAGE}"
+  "${PYPISERVER_IMAGE}"
 )
 
 require_cmd() {
@@ -55,10 +57,13 @@ IMAGES_TAR="${OUT_DIR}/docker-images-${SKILLHUB_VERSION}.tar.gz"
 echo "==> [2/4] Saving Docker images to ${IMAGES_TAR}..."
 docker save "${IMAGES[@]}" | gzip -1 > "${IMAGES_TAR}"
 
-echo "==> [3/4] Harvesting initial npm packages into Verdaccio staging storage..."
+echo "==> [3/5] Harvesting initial npm packages into Verdaccio staging storage..."
 "${ROOT_DIR}/online/sync-npm-delta.sh" --full --output "${OUT_DIR}/verdaccio-storage-full.tar.gz"
 
-echo "==> [4/4] Copying repo deploy/client/skills assets and writing manifest..."
+echo "==> [4/5] Harvesting initial Python wheels into PyPI staging storage..."
+"${ROOT_DIR}/online/sync-pypi-delta.sh" --full --output "${OUT_DIR}/pypi-packages-full.tar.gz"
+
+echo "==> [5/5] Copying repo deploy/client/skills assets and writing manifest..."
 tar -czf "${OUT_DIR}/skill-marketplace-files.tar.gz" \
   -C "${ROOT_DIR}" \
   README.md \

@@ -18,6 +18,7 @@ set -euo pipefail
 
 SKILLHUB_URL="${SKILLHUB_REGISTRY:-}"
 NPM_REGISTRY="${AIRGAP_NPM_REGISTRY:-}"
+PYPI_INDEX_URL="${AIRGAP_PYPI_INDEX_URL:-}"
 CA_CERT="${NODE_EXTRA_CA_CERTS:-}"
 CLI_VERSION="latest"
 SET_GLOBAL_NPM=false
@@ -30,6 +31,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --npm-registry)
       NPM_REGISTRY="$2"
+      shift 2
+      ;;
+    --pypi-index-url)
+      PYPI_INDEX_URL="$2"
       shift 2
       ;;
     --ca-cert)
@@ -113,6 +118,26 @@ node -e '
   data.registry = process.argv[1];
   fs.writeFileSync(cfgPath, JSON.stringify(data, null, 2) + "\n", "utf8");
 ' "${SKILLHUB_URL}"
+
+if [[ -n "${PYPI_INDEX_URL}" ]]; then
+  PYPI_URL="${PYPI_INDEX_URL%/}"
+  [[ "${PYPI_URL}" != */simple ]] && PYPI_URL="${PYPI_URL}/simple/" || PYPI_URL="${PYPI_URL}/"
+  PYPI_HOST="$(printf '%s' "${PYPI_URL}" | sed -E 's|^https?://([^/:]+).*|\1|')"
+  PIP_CONF_DIR="${HOME}/.config/pip"
+  PIP_CONF="${PIP_CONF_DIR}/pip.conf"
+  mkdir -p "${PIP_CONF_DIR}"
+  {
+    echo "[global]"
+    echo "index-url = ${PYPI_URL}"
+    if [[ "${PYPI_URL}" == http://* ]]; then
+      echo "trusted-host = ${PYPI_HOST}"
+    fi
+    if [[ -n "${CA_CERT}" ]]; then
+      echo "cert = ${CA_CERT}"
+    fi
+  } > "${PIP_CONF}"
+  echo "==> Configured pip offline index in ${PIP_CONF} -> ${PYPI_URL}"
+fi
 
 echo ""
 echo "=================================================================="

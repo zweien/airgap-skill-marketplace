@@ -44,15 +44,23 @@ gzip -dc "${IMAGES_TAR}" | docker load
 
 VERDACCIO_TAR="${BUNDLE_DIR}/verdaccio-storage-full.tar.gz"
 if [[ -f "${VERDACCIO_TAR}" ]]; then
-  echo "==> [3/4] Importing initial Verdaccio Artifact Mirror storage..."
+  echo "==> [3/5] Importing initial Verdaccio npm Artifact Mirror storage..."
   "${DEPLOY_DIR}/scripts/import-npm-delta.sh" "${VERDACCIO_TAR}"
 else
-  echo "==> [3/4] No verdaccio-storage-full.tar.gz found; skipping npm mirror import."
+  echo "==> [3/5] No verdaccio-storage-full.tar.gz found; skipping npm mirror import."
+fi
+
+PYPI_TAR="${BUNDLE_DIR}/pypi-packages-full.tar.gz"
+if [[ -f "${PYPI_TAR}" ]]; then
+  echo "==> [4/5] Importing initial pypiserver Python wheels..."
+  "${DEPLOY_DIR}/scripts/import-pypi-delta.sh" "${PYPI_TAR}"
+else
+  echo "==> [4/5] No pypi-packages-full.tar.gz found; skipping PyPI mirror import."
 fi
 
 ENV_FILE="${DEPLOY_DIR}/.env"
 if [[ ! -f "${ENV_FILE}" ]]; then
-  echo "==> [4/4] Creating ${ENV_FILE} from .env.example..."
+  echo "==> [5/5] Creating ${ENV_FILE} from .env.example..."
   cp "${DEPLOY_DIR}/.env.example" "${ENV_FILE}"
   if command -v openssl >/dev/null 2>&1; then
     RAND_SECRET="$(openssl rand -hex 32)"

@@ -178,6 +178,27 @@ services:
       timeout: 5s
       retries: 5
 
+  pypiserver:
+    image: ${PYPISERVER_IMAGE:-pypiserver/pypiserver:v2.3.2}
+    restart: unless-stopped
+    ports:
+      - "${PYPI_BIND_ADDRESS:-0.0.0.0}:${PYPI_PORT:-8081}:8080"
+    command:
+      - run
+      - -p
+      - "8080"
+      - --disable-fallback
+      - --health-endpoint
+      - /health
+      - /data/packages
+    volumes:
+      - ./pypi/packages:/data/packages:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   # Optional: GitHub public Skill repository sync worker (only for internet-connected
   # staging/test environments; enable with `--profile github-sync`).
   github-sync:
