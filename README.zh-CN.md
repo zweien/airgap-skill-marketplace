@@ -4,15 +4,16 @@
 
 **面向纯内网（无互联网）环境的 Agent Skill 市场一键离线打包、依赖增量同步与客户端适配方案。**
 
+[![CI](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/zweien/airgap-skill-marketplace?display_name=tag&color=blue)](https://github.com/zweien/airgap-skill-marketplace/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![SkillHub](https://img.shields.io/badge/iflytek%2Fskillhub-v0.2.29-2ea44f.svg)](https://github.com/iflytek/skillhub)
 [![Verdaccio](https://img.shields.io/badge/npm_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
 [![pypiserver](https://img.shields.io/badge/PyPI_Mirror-pypiserver_2.3.2-3776ab.svg)](https://github.com/pypiserver/pypiserver)
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
-[![Platform](https://img.shields.io/badge/Clients-Windows_%7C_macOS_%7C_Linux-lightgrey.svg)](#4-研发本机一键初始化)
+[![Platform](https://img.shields.io/badge/Targets-Windows_10_%7C_Ubuntu-lightgrey.svg)](#4-研发本机一键初始化)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [研发速查手册](./docs/developer-quickstart.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
 
 </div>
 
@@ -223,6 +224,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   ├── docker-compose.yml         # SkillHub v0.2.29 + Verdaccio + pypiserver (+ 可选 github-sync)
 │   ├── .env.example               # 内网环境变量模板
 │   ├── oidc.env.example           # Authentik OIDC 独立环境模板
+│   ├── nginx/skillhub-proxy.conf.example  # 内网 HTTPS 反代模板（SkillHub + 双镜像）
 │   ├── verdaccio/config.yaml      # 纯离线 Verdaccio 配置（禁用 uplinks）
 │   ├── certs/README.md            # 内网私有 CA 证书注入指引
 │   └── scripts/
@@ -230,21 +232,25 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │       ├── import-deps.sh         # 内网统一一键导入 npm + PyPI 增量包
 │       ├── import-npm-delta.sh    # 内网 Verdaccio 增量合并脚本
 │       ├── import-pypi-delta.sh   # 内网 pypiserver 增量导入脚本
+│       ├── import-suite-bundle.{sh,ps1}  # 幂等 Suite Bundle 自动导入脚本
+│       ├── backup.sh / restore.sh # Ubuntu 自动化备份与校验恢复脚本
 │       ├── build-truststore.sh    # 离线构建 JVM cacerts 与 Python ca-bundle
 │       └── local-test.ps1         # 本机隔离测试环境与冒烟检查脚本
 ├── client/                        # 跨平台研发客户端初始化与套件打包脚本
-│   ├── setup-client.ps1           # Windows PowerShell 初始化脚本（CLI + npm + pip + CA）
-│   ├── setup-client.sh            # macOS / Linux Bash 初始化脚本（CLI + npm + pip + CA）
+│   ├── setup-client.ps1           # Windows 10 PowerShell 初始化脚本（CLI + npm + pip + CA）
+│   ├── setup-client.sh            # Ubuntu / Linux Bash 初始化脚本（CLI + npm + pip + CA）
 │   ├── pack-suite-bundle.ps1      # 将一组本地 Skill 目录一键打包为 SkillHub Suite Bundle ZIP
-│   └── pack-suite-bundle.sh       # macOS / Linux Suite Bundle 打包脚本
+│   └── pack-suite-bundle.sh       # Ubuntu / Linux Suite Bundle 打包脚本
 ├── skills/                        # 冷启动种子 Skill 与 PoC 验证测试集
 │   ├── seed/                      # 内部编写规范、代码审查、提交规范 Skill
 │   └── poc-test/                  # 正常验证包 + 安全扫描合成金丝雀
 ├── docs/
+│   ├── developer-quickstart.md    # 一页纸 Windows 10 / Ubuntu 研发速查手册
 │   ├── poc-runbook.md             # 5 条 PoC Go/No-Go 验收手册与排障速查
 │   └── adr/                       # 架构决策记录（0001-0003）
+├── .github/workflows/ci.yml       # 自动化语法、Compose 与脱敏门禁 CI
 ├── CHANGELOG.md                   # 版本更新日志
-├── VERSION                        # 当前版本号（0.1.0）
+├── VERSION                        # 当前版本号（0.2.0）
 └── GLOSSARY.md                    # 领域术语表
 ```
 

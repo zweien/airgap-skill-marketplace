@@ -5,6 +5,15 @@ All notable changes to **Air-Gap Skill Marketplace** are documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-03
+
+### Added
+- **Ubuntu 22.04 LTS Compatibility (Python 3.10–3.12)**: Extended default PyPI multi-platform binary wheel harvesting matrix in `online/sync-pypi-delta.{ps1,sh}` to `Python 3.10, 3.11, 3.12` × `win_amd64, manylinux2014_x86_64` to cover Windows 10, Ubuntu 22.04, and Ubuntu 24.04 out of the box.
+- **Intranet HTTPS Reverse Proxy Template (`deploy/nginx/skillhub-proxy.conf.example`)**: Production-ready Nginx reverse proxy covering SkillHub (Web + API + SSE `proxy_buffering off` + `client_max_body_size 120m` + `X-Forwarded-Proto`), Verdaccio, and `pypiserver`.
+- **Ubuntu Backup & Restore Automation (`deploy/scripts/backup.sh`, `deploy/scripts/restore.sh`)**: Full backup and verified `--yes` restore for PostgreSQL (`pg_dump`), `skillhub_storage` volume (preserving UID/GID `100:101`), runtime configs, and optional mirror data, with SHA256 verification and rolling retention.
+- **Idempotent Suite Bundle Auto-Importer (`deploy/scripts/import-suite-bundle.{sh,ps1}`)**: Automates `preview → confirm → poll → retry on REPREVIEW_REQUIRED` for large multi-skill Suite Bundles using either API Token or local admin login.
+- **Developer Quickstart & GitHub Actions CI**: Added one-page Windows 10 / Ubuntu developer quickstart ([docs/developer-quickstart.md](./docs/developer-quickstart.md)) and automated CI (`.github/workflows/ci.yml`) checking LF endings, Bash/ShellCheck, PowerShell AST, Docker Compose configs, `SKILL.md` frontmatter, and desensitization guardrails.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

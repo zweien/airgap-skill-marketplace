@@ -1,0 +1,112 @@
+# ==============================================================================
+# Intranet HTTPS Reverse Proxy Template (Nginx)
+# ==============================================================================
+# Place on your Ubuntu host under /etc/nginx/sites-available/skillhub.conf
+# (or mount into an nginx:alpine container), replace the three *.internal.example.com
+# hostnames and TLS certificate paths, then reload Nginx:
+#   sudo nginx -t && sudo systemctl reload nginx
+#
+# Ensure deploy/.env matches:
+#   SKILLHUB_PUBLIC_BASE_URL=https://skillhub.internal.example.com
+#   SKILLHUB_TRUST_FORWARDED_PROTO=true
+#   SESSION_COOKIE_SECURE=true
+# ==============================================================================
+
+# --- 1. SkillHub Marketplace (Web + API + SSE) --------------------------------
+server {
+    listen 80;
+    server_name skillhub.internal.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name skillhub.internal.example.com;
+
+    ssl_certificate     /etc/nginx/certs/skillhub.crt;
+    ssl_certificate_key /etc/nginx/certs/skillhub.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+
+    # Must exceed SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES (~105 MiB) for large Suite Bundles.
+    client_max_body_size 120m;
+
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Port  443;
+
+    # SSE notification stream & long-running scan/bundle preview requests
+    location /api/ {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_read_timeout 120s;
+    }
+}
+
+# --- 2. Air-Gapped npm Artifact Mirror (Verdaccio) ----------------------------
+server {
+    listen 80;
+    server_name npm.internal.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name npm.internal.example.com;
+
+    ssl_certificate     /etc/nginx/certs/npm.crt;
+    ssl_certificate_key /etc/nginx/certs/npm.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+
+    client_max_body_size 100m;
+
+    location / {
+        proxy_pass http://127.0.0.1:4873;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+
+# --- 3. Air-Gapped PyPI Artifact Mirror (pypiserver) --------------------------
+server {
+    listen 80;
+    server_name pypi.internal.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name pypi.internal.example.com;
+
+    ssl_certificate     /etc/nginx/certs/pypi.crt;
+    ssl_certificate_key /etc/nginx/certs/pypi.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+
+    client_max_body_size 256m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8081;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

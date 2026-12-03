@@ -4,15 +4,16 @@
 
 **Turnkey offline deployment, air-gapped dependency sync, and developer tooling for a private Agent Skill Marketplace.**
 
+[![CI](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/zweien/airgap-skill-marketplace?display_name=tag&color=blue)](https://github.com/zweien/airgap-skill-marketplace/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![SkillHub](https://img.shields.io/badge/iflytek%2Fskillhub-v0.2.29-2ea44f.svg)](https://github.com/iflytek/skillhub)
 [![Verdaccio](https://img.shields.io/badge/npm_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
 [![pypiserver](https://img.shields.io/badge/PyPI_Mirror-pypiserver_2.3.2-3776ab.svg)](https://github.com/pypiserver/pypiserver)
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
-[![Platform](https://img.shields.io/badge/Clients-Windows_%7C_macOS_%7C_Linux-lightgrey.svg)](#developer-workstation-setup)
+[![Platform](https://img.shields.io/badge/Targets-Windows_10_%7C_Ubuntu-lightgrey.svg)](#developer-workstation-setup)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Developer Quickstart](./docs/developer-quickstart.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
 
 </div>
 
@@ -227,6 +228,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   ├── docker-compose.yml         # SkillHub v0.2.29 + Verdaccio + pypiserver (+ optional github-sync)
 │   ├── .env.example               # Intranet environment template
 │   ├── oidc.env.example           # Authentik OIDC template (optional env_file)
+│   ├── nginx/skillhub-proxy.conf.example  # HTTPS reverse proxy template (SkillHub + mirrors)
 │   ├── verdaccio/config.yaml      # Strictly air-gapped Verdaccio config (no uplinks)
 │   ├── certs/README.md            # Private CA truststore guide
 │   └── scripts/
@@ -234,21 +236,25 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │       ├── import-deps.sh         # Unified ONE-COMMAND npm + PyPI delta importer
 │       ├── import-npm-delta.sh    # Intranet Verdaccio storage merger
 │       ├── import-pypi-delta.sh   # Intranet pypiserver wheel importer
+│       ├── import-suite-bundle.{sh,ps1}  # Idempotent Suite Bundle auto-importer
+│       ├── backup.sh / restore.sh # Ubuntu automated backup & verified restore
 │       ├── build-truststore.sh    # Offline JVM cacerts + Python ca-bundle builder
 │       └── local-test.ps1         # Isolated local sandbox & smoke-test harness
 ├── client/                        # Cross-platform developer workstation setup & packaging
-│   ├── setup-client.ps1           # Windows PowerShell bootstrap (CLI + npm + pip + CA)
-│   ├── setup-client.sh            # macOS / Linux Bash bootstrap (CLI + npm + pip + CA)
+│   ├── setup-client.ps1           # Windows 10 PowerShell bootstrap (CLI + npm + pip + CA)
+│   ├── setup-client.sh            # Ubuntu / Linux Bash bootstrap (CLI + npm + pip + CA)
 │   ├── pack-suite-bundle.ps1      # Package a folder of Skills into a SkillHub Suite Bundle ZIP
-│   └── pack-suite-bundle.sh       # macOS / Linux Suite Bundle packager
+│   └── pack-suite-bundle.sh       # Ubuntu / Linux Suite Bundle packager
 ├── skills/                        # Cold-start seed skills & PoC test fixtures
 │   ├── seed/                      # Authoring guide, code review, git commit skills
 │   └── poc-test/                  # Benign skill + synthetic security-scanner canary
 ├── docs/
+│   ├── developer-quickstart.md    # One-page Windows 10 / Ubuntu developer quickstart
 │   ├── poc-runbook.md             # 5-point PoC Go/No-Go verification runbook (ZH)
 │   └── adr/                       # Architecture Decision Records (0001-0003)
+├── .github/workflows/ci.yml       # Automated syntax, Compose & desensitization CI
 ├── CHANGELOG.md                   # Release history
-├── VERSION                        # Current release version (0.1.0)
+├── VERSION                        # Current release version (0.2.0)
 └── GLOSSARY.md                    # Ubiquitous domain language
 ```
 

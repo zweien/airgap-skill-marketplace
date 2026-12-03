@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate Scripts, Compose, Skills & Desensitization
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check LF line endings on shell & YAML files
+        run: |
+          BAD=$(git ls-files '*.sh' '*.yml' '*.yaml' | xargs -r grep -l $'\r' || true)
+          if [ -n "$BAD" ]; then
+            echo "ERROR: CRLF line endings detected in:"
+            echo "$BAD"
+            exit 1
+          fi
+
+      - name: Bash syntax check (bash -n) & ShellCheck
+        run: |
+          for f in $(git ls-files '*.sh'); do
+            echo "Checking $f"
+            bash -n "$f"
+          done
+          shellcheck -S error $(git ls-files '*.sh')
+
+      - name: PowerShell AST syntax check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($f in (git ls-files '*.ps1')) {
+            $t = $null; $e = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$t, [ref]$e)
+            if ($e.Count -gt 0) {
+              Write-Error "PowerShell syntax error in ${f}: $($e | Out-String)"
+            }
+            Write-Host "OK (PS1): $f"
+          }
+
+      - name: Validate Docker Compose (default & github-sync profiles)
+        run: |
+          docker compose --env-file deploy/.env.example -f deploy/docker-compose.yml config -q
+          docker compose --env-file deploy/.env.example -f deploy/docker-compose.yml --profile github-sync config -q
+
+      - name: Validate Verdaccio air-gap config & SKILL.md frontmatter
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          online_cfg = pathlib.Path("online/verdaccio-staging.yaml").read_text(encoding="utf-8")
+          intranet_cfg = pathlib.Path("deploy/verdaccio/config.yaml").read_text(encoding="utf-8")
+          assert re.search(r"(?m)^uplinks:", online_cfg), "online/verdaccio-staging.yaml must define uplinks"
+          assert not re.search(r"(?m)^uplinks:", intranet_cfg), "deploy/verdaccio/config.yaml MUST NOT define uplinks"
+          assert re.search(r"(?m)^\s+allow_offline:\s*true", intranet_cfg), "deploy/verdaccio/config.yaml must enable allow_offline"
+
+          for p in sorted(pathlib.Path("skills").rglob("SKILL.md")):
+              txt = p.read_text(encoding="utf-8")
+              m = re.match(r"^---\n(.*?)\n---\n", txt, re.S)
+              assert m, f"Missing YAML frontmatter in {p}"
+              fm = m.group(1)
+              slug = p.parent.name
+              assert re.search(rf"(?m)^name:\s*{re.escape(slug)}\s*$", fm), f"name mismatch in {p}"
+              assert re.search(r"(?m)^description:\s*.+", fm), f"Missing description in {p}"
+              print(f"OK (SKILL.md): {p}")
+          PY
+
+      - name: Desensitization guard (no private IPs, personal paths, or real secret patterns)
+        run: |
+          PATTERN='(C:\\Users\\|10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})'
+          HITS=$(git grep -n -E "$PATTERN" -- . ':(exclude).github/workflows/ci.yml' || true)
+          if [ -n "$HITS" ]; then
+            echo "ERROR: Potential sensitive data detected:"
+            echo "$HITS"
+            exit 1
+          fi
+          echo "Desensitization guard passed."
