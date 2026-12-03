@@ -9,6 +9,7 @@ deploy/certs/cacerts
 dist/
 .local-test/
 online/.staging-storage/
+online/.github-cache/
 online/.sync-state/
 deploy/verdaccio/storage/
 

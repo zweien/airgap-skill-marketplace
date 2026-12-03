@@ -27,6 +27,7 @@ param(
   [string]$LlmBaseUrl = "",
   [string]$LlmApiKey = "",
   [string]$LlmModel = "",
+  [switch]$EnableGitHubSync,
   [string]$Service = ""
 )
 
@@ -126,7 +127,8 @@ services:
 
 function Invoke-TestCompose {
   param([string[]]$ComposeArgs)
-  & docker compose -p $ProjectName -f $ComposeFile -f $TestOverride --env-file $TestEnv @ComposeArgs
+  $profileArgs = if ($EnableGitHubSync) { @("--profile", "github-sync") } else { @() }
+  & docker compose -p $ProjectName -f $ComposeFile -f $TestOverride --env-file $TestEnv @profileArgs @ComposeArgs
   if ($LASTEXITCODE -ne 0) {
     throw "docker compose failed: $($ComposeArgs -join ' ')"
   }

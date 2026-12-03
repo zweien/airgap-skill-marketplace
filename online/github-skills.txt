@@ -1,0 +1,6 @@
+# Tracked public GitHub Skill repositories for air-gap Suite Bundle harvesting.
+# Format (pipe-separated):
+#   repo_url | branch | skills_subdir | namespace | suite_slug | entry_skill | display_name
+#
+# Lines starting with '#' and blank lines are ignored.
+https://github.com/duyunzhoudyz/dyz-gongwen-skills.git | main | skills | global | dyz-gongwen-skills | gongwen | Gongwen Writing Skills
