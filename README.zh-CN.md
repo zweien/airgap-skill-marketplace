@@ -4,13 +4,15 @@
 
 **面向纯内网（无互联网）环境的 Agent Skill 市场一键离线打包、依赖增量同步与客户端适配方案。**
 
+[![Release](https://img.shields.io/github/v/release/zweien/airgap-skill-marketplace?display_name=tag&color=blue)](https://github.com/zweien/airgap-skill-marketplace/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![SkillHub](https://img.shields.io/badge/iflytek%2Fskillhub-v0.2.29-2ea44f.svg)](https://github.com/iflytek/skillhub)
-[![Verdaccio](https://img.shields.io/badge/Artifact_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
+[![Verdaccio](https://img.shields.io/badge/npm_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
+[![pypiserver](https://img.shields.io/badge/PyPI_Mirror-pypiserver_2.3.2-3776ab.svg)](https://github.com/pypiserver/pypiserver)
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
 [![Platform](https://img.shields.io/badge/Clients-Windows_%7C_macOS_%7C_Linux-lightgrey.svg)](#4-研发本机一键初始化)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
 
 </div>
 
@@ -34,13 +36,13 @@
 flowchart LR
     subgraph Online["外网跳板机 / 构建机"]
         EB["export-bundle.{ps1,sh}"]
-        SD["sync-npm-delta.{ps1,sh}"]
-        VS["Staging Verdaccio<br/>(开启 npmjs 回源)"]
+        SD["sync-deps.{ps1,sh}"]
+        VS["Staging Verdaccio +<br/>Docker pip download"]
         SD --> VS
     end
 
     subgraph Transfer["跨网摆渡"]
-        OB["Offline Bundle (.tar.gz)<br/>镜像 + npm 增量包 + SHA256"]
+        OB["Offline Bundle / 合并增量包<br/>镜像 + npm + PyPI + SHA256"]
     end
 
     subgraph Intranet["纯内网环境（无外网）"]
@@ -50,6 +52,7 @@ flowchart LR
             SCN["Skill Scanner<br/>(YARA + 内网大模型)"]
             DB[("PostgreSQL 16<br/>+ Redis 7")]
             VER["离线 Verdaccio<br/>(禁用 uplinks)"]
+            PYP["离线 pypiserver<br/>(--disable-fallback)"]
             WEB --> SRV
             SRV --> DB
             SRV --> SCN
@@ -62,6 +65,7 @@ flowchart LR
         SRV -. "OIDC 单点登录" .-> SSO
         SCN -. "上架安全扫描" .-> LLM
         DEV -- "npm install -g CLI" --> VER
+        DEV -- "pip install 依赖" --> PYP
         DEV -- "publish / search / install" --> WEB
     end
 
@@ -205,25 +209,32 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 
 ```text
 .
-├── online/                        # 外网侧离线打包与 npm 增量提取
-│   ├── export-bundle.{ps1,sh}     # 全量离线包构建脚本
-│   ├── sync-npm-delta.{ps1,sh}    # Verdaccio 增量依赖提取脚本
+├── online/                        # 外网侧离线打包与增量提取
+│   ├── export-bundle.{ps1,sh}     # 全量离线包构建脚本（7 镜像 + npm + PyPI）
+│   ├── sync-deps.{ps1,sh}         # 统一一键提取 npm + PyPI 合并增量包
+│   ├── sync-npm-delta.{ps1,sh}    # Verdaccio npm 增量依赖提取脚本
+│   ├── sync-pypi-delta.{ps1,sh}   # 跨平台 Docker Python wheel 提取脚本
+│   ├── sync-github-skills.ps1     # 跨网 GitHub Skill 仓库追踪打包脚本
 │   ├── npm-packages.txt           # 需提取的 npm 包清单
+│   ├── pypi-packages.txt          # 需提取的 Python 库清单
+│   ├── github-skills.txt          # 跟踪的公开 GitHub Skill 仓库清单
 │   └── verdaccio-staging.yaml     # 外网 staging Verdaccio 配置
 ├── deploy/                        # 内网侧 Docker Compose 与运维脚本
-│   ├── docker-compose.yml         # SkillHub v0.2.29 (Local FS) + 离线 Verdaccio
+│   ├── docker-compose.yml         # SkillHub v0.2.29 + Verdaccio + pypiserver (+ 可选 github-sync)
 │   ├── .env.example               # 内网环境变量模板
 │   ├── oidc.env.example           # Authentik OIDC 独立环境模板
 │   ├── verdaccio/config.yaml      # 纯离线 Verdaccio 配置（禁用 uplinks）
 │   ├── certs/README.md            # 内网私有 CA 证书注入指引
 │   └── scripts/
 │       ├── import-bundle.sh       # 内网全量离线包导入脚本
-│       ├── import-npm-delta.sh    # 内网 npm 增量归档合并脚本
+│       ├── import-deps.sh         # 内网统一一键导入 npm + PyPI 增量包
+│       ├── import-npm-delta.sh    # 内网 Verdaccio 增量合并脚本
+│       ├── import-pypi-delta.sh   # 内网 pypiserver 增量导入脚本
 │       ├── build-truststore.sh    # 离线构建 JVM cacerts 与 Python ca-bundle
 │       └── local-test.ps1         # 本机隔离测试环境与冒烟检查脚本
 ├── client/                        # 跨平台研发客户端初始化与套件打包脚本
-│   ├── setup-client.ps1           # Windows PowerShell 初始化脚本
-│   ├── setup-client.sh            # macOS / Linux Bash 初始化脚本
+│   ├── setup-client.ps1           # Windows PowerShell 初始化脚本（CLI + npm + pip + CA）
+│   ├── setup-client.sh            # macOS / Linux Bash 初始化脚本（CLI + npm + pip + CA）
 │   ├── pack-suite-bundle.ps1      # 将一组本地 Skill 目录一键打包为 SkillHub Suite Bundle ZIP
 │   └── pack-suite-bundle.sh       # macOS / Linux Suite Bundle 打包脚本
 ├── skills/                        # 冷启动种子 Skill 与 PoC 验证测试集
@@ -231,7 +242,9 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   └── poc-test/                  # 正常验证包 + 安全扫描合成金丝雀
 ├── docs/
 │   ├── poc-runbook.md             # 5 条 PoC Go/No-Go 验收手册与排障速查
-│   └── adr/                       # 架构决策记录
+│   └── adr/                       # 架构决策记录（0001-0003）
+├── CHANGELOG.md                   # 版本更新日志
+├── VERSION                        # 当前版本号（0.1.0）
 └── GLOSSARY.md                    # 领域术语表
 ```
 
@@ -243,6 +256,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 - **[GLOSSARY.md](./GLOSSARY.md)** — 项目统一领域术语定义。
 - **[ADR-0001](./docs/adr/0001-adopt-skillhub-via-offline-poc.md)** — 为何先通过离线 PoC 采用 `iflytek/skillhub` 而非基于 Gitea 自研。
 - **[ADR-0002](./docs/adr/0002-offline-verdaccio-sync-for-cli-and-deps.md)** — 为何采用配对离线 Verdaccio 镜像同步 CLI 与 npm 依赖。
+- **[ADR-0003](./docs/adr/0003-offline-pypiserver-and-unified-deps-sync.md)** — 为何增加离线 `pypiserver` 跨平台 wheel 采集与统一一键依赖同步。
 
 ## 开源协议
 

@@ -4,13 +4,15 @@
 
 **Turnkey offline deployment, air-gapped dependency sync, and developer tooling for a private Agent Skill Marketplace.**
 
+[![Release](https://img.shields.io/github/v/release/zweien/airgap-skill-marketplace?display_name=tag&color=blue)](https://github.com/zweien/airgap-skill-marketplace/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![SkillHub](https://img.shields.io/badge/iflytek%2Fskillhub-v0.2.29-2ea44f.svg)](https://github.com/iflytek/skillhub)
-[![Verdaccio](https://img.shields.io/badge/Artifact_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
+[![Verdaccio](https://img.shields.io/badge/npm_Mirror-Verdaccio_6-4b5e40.svg)](https://verdaccio.org/)
+[![pypiserver](https://img.shields.io/badge/PyPI_Mirror-pypiserver_2.3.2-3776ab.svg)](https://github.com/pypiserver/pypiserver)
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
 [![Platform](https://img.shields.io/badge/Clients-Windows_%7C_macOS_%7C_Linux-lightgrey.svg)](#developer-workstation-setup)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
 
 </div>
 
@@ -34,13 +36,13 @@ Running AI Coding Agents (Claude Code, Cursor, Codex, OpenCode, Cline, Windsurf,
 flowchart LR
     subgraph Online["Internet Staging Machine"]
         EB["export-bundle.{ps1,sh}"]
-        SD["sync-npm-delta.{ps1,sh}"]
-        VS["Staging Verdaccio<br/>(with npmjs uplink)"]
+        SD["sync-deps.{ps1,sh}"]
+        VS["Staging Verdaccio +<br/>Docker pip download"]
         SD --> VS
     end
 
     subgraph Transfer["Air-Gap Transfer"]
-        OB["Offline Bundle (.tar.gz)<br/>Images + Verdaccio Delta + SHA256"]
+        OB["Offline Bundle / Deps Delta<br/>Images + npm + PyPI + SHA256"]
     end
 
     subgraph Intranet["Air-Gapped Intranet"]
@@ -50,6 +52,7 @@ flowchart LR
             SCN["Skill Scanner<br/>(YARA + LLM)"]
             DB[("PostgreSQL 16<br/>+ Redis 7")]
             VER["Offline Verdaccio<br/>(no uplinks)"]
+            PYP["Offline pypiserver<br/>(--disable-fallback)"]
             WEB --> SRV
             SRV --> DB
             SRV --> SCN
@@ -62,6 +65,7 @@ flowchart LR
         SRV -. "OIDC Login" .-> SSO
         SCN -. "Security Scan" .-> LLM
         DEV -- "npm install -g CLI" --> VER
+        DEV -- "pip install deps" --> PYP
         DEV -- "publish / search / install" --> WEB
     end
 
@@ -209,25 +213,32 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 
 ```text
 .
-├── online/                        # Internet-side packaging & incremental npm harvesting
-│   ├── export-bundle.{ps1,sh}     # Full Offline Bundle builder (images + npm + manifests)
-│   ├── sync-npm-delta.{ps1,sh}    # Incremental Verdaccio dependency harvester
-│   ├── npm-packages.txt           # Tracked npm packages to harvest
+├── online/                        # Internet-side packaging & incremental harvesting
+│   ├── export-bundle.{ps1,sh}     # Full Offline Bundle builder (7 images + npm + PyPI)
+│   ├── sync-deps.{ps1,sh}         # Unified ONE-COMMAND npm + PyPI delta sync
+│   ├── sync-npm-delta.{ps1,sh}    # Verdaccio incremental npm harvester
+│   ├── sync-pypi-delta.{ps1,sh}   # Multi-platform Docker Python wheel harvester
+│   ├── sync-github-skills.ps1     # Air-gap GitHub Skill repo tracker -> Suite Bundle ZIP
+│   ├── npm-packages.txt           # Tracked npm packages
+│   ├── pypi-packages.txt          # Tracked Python packages
+│   ├── github-skills.txt          # Tracked public GitHub Skill repos
 │   └── verdaccio-staging.yaml     # Online staging Verdaccio config (with uplinks)
 ├── deploy/                        # Intranet-side Docker Compose & operations scripts
-│   ├── docker-compose.yml         # SkillHub v0.2.29 (Local FS) + Offline Verdaccio
+│   ├── docker-compose.yml         # SkillHub v0.2.29 + Verdaccio + pypiserver (+ optional github-sync)
 │   ├── .env.example               # Intranet environment template
 │   ├── oidc.env.example           # Authentik OIDC template (optional env_file)
 │   ├── verdaccio/config.yaml      # Strictly air-gapped Verdaccio config (no uplinks)
 │   ├── certs/README.md            # Private CA truststore guide
 │   └── scripts/
 │       ├── import-bundle.sh       # Intranet full Offline Bundle importer
-│       ├── import-npm-delta.sh    # Intranet incremental Verdaccio merger
+│       ├── import-deps.sh         # Unified ONE-COMMAND npm + PyPI delta importer
+│       ├── import-npm-delta.sh    # Intranet Verdaccio storage merger
+│       ├── import-pypi-delta.sh   # Intranet pypiserver wheel importer
 │       ├── build-truststore.sh    # Offline JVM cacerts + Python ca-bundle builder
 │       └── local-test.ps1         # Isolated local sandbox & smoke-test harness
 ├── client/                        # Cross-platform developer workstation setup & packaging
-│   ├── setup-client.ps1           # Windows PowerShell bootstrap (uses npm.cmd)
-│   ├── setup-client.sh            # macOS / Linux Bash bootstrap
+│   ├── setup-client.ps1           # Windows PowerShell bootstrap (CLI + npm + pip + CA)
+│   ├── setup-client.sh            # macOS / Linux Bash bootstrap (CLI + npm + pip + CA)
 │   ├── pack-suite-bundle.ps1      # Package a folder of Skills into a SkillHub Suite Bundle ZIP
 │   └── pack-suite-bundle.sh       # macOS / Linux Suite Bundle packager
 ├── skills/                        # Cold-start seed skills & PoC test fixtures
@@ -235,7 +246,9 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   └── poc-test/                  # Benign skill + synthetic security-scanner canary
 ├── docs/
 │   ├── poc-runbook.md             # 5-point PoC Go/No-Go verification runbook (ZH)
-│   └── adr/                       # Architecture Decision Records
+│   └── adr/                       # Architecture Decision Records (0001-0003)
+├── CHANGELOG.md                   # Release history
+├── VERSION                        # Current release version (0.1.0)
 └── GLOSSARY.md                    # Ubiquitous domain language
 ```
 
@@ -246,6 +259,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 - **[GLOSSARY.md](./GLOSSARY.md)** — Canonical domain terminology (`Skill`, `Skill Marketplace`, `Security Scan`, `Team Namespace`, `Global Scope`, `Promotion`, `Offline Bundle`, `Artifact Mirror`).
 - **[ADR-0001](./docs/adr/0001-adopt-skillhub-via-offline-poc.md)** — Why we adopt `iflytek/skillhub` via a time-boxed offline PoC before considering a custom Git-native build.
 - **[ADR-0002](./docs/adr/0002-offline-verdaccio-sync-for-cli-and-deps.md)** — Why we pair an air-gapped Verdaccio mirror with incremental online-to-offline storage sync.
+- **[ADR-0003](./docs/adr/0003-offline-pypiserver-and-unified-deps-sync.md)** — Why we add an air-gapped `pypiserver` with multi-platform Docker wheel harvesting and unified `sync-deps`/`import-deps`.
 - **[PoC Runbook](./docs/poc-runbook.md)** — Step-by-step 5-point Go/No-Go acceptance checklist and air-gap troubleshooting matrix.
 
 ---
