@@ -13,7 +13,7 @@
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
 [![Platform](https://img.shields.io/badge/Targets-Windows_10_%7C_Ubuntu-lightgrey.svg)](#developer-workstation-setup)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Developer Quickstart](./docs/developer-quickstart.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Agent Deploy Runbook](./docs/agent-deploy-runbook.md) · [Developer Quickstart](./docs/developer-quickstart.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
 
 </div>
 
@@ -249,9 +249,11 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   ├── seed/                      # Authoring guide, code review, git commit skills
 │   └── poc-test/                  # Benign skill + synthetic security-scanner canary
 ├── docs/
-│   ├── developer-quickstart.md    # One-page Windows 10 / Ubuntu developer quickstart
-│   ├── poc-runbook.md             # 5-point PoC Go/No-Go verification runbook (ZH)
-│   └── adr/                       # Architecture Decision Records (0001-0003)
+│   ├── agent-deploy-runbook.md           # Step-by-step runbook executable by an intranet Coding Agent
+│   ├── agent-deploy-troubleshooting.md   # On-demand troubleshooting reference for the deploy agent
+│   ├── developer-quickstart.md           # One-page Windows 10 / Ubuntu developer quickstart
+│   ├── poc-runbook.md                    # 5-point PoC Go/No-Go verification runbook (ZH)
+│   └── adr/                              # Architecture Decision Records (0001-0003)
 ├── .github/workflows/ci.yml       # Automated syntax, Compose & desensitization CI
 ├── CHANGELOG.md                   # Release history
 ├── VERSION                        # Current release version (0.2.0)

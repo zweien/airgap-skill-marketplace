@@ -13,7 +13,7 @@
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
 [![Platform](https://img.shields.io/badge/Targets-Windows_10_%7C_Ubuntu-lightgrey.svg)](#4-研发本机一键初始化)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [研发速查手册](./docs/developer-quickstart.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Agent 自动部署手册](./docs/agent-deploy-runbook.md) · [研发速查手册](./docs/developer-quickstart.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
 
 </div>
 
@@ -245,9 +245,11 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   ├── seed/                      # 内部编写规范、代码审查、提交规范 Skill
 │   └── poc-test/                  # 正常验证包 + 安全扫描合成金丝雀
 ├── docs/
-│   ├── developer-quickstart.md    # 一页纸 Windows 10 / Ubuntu 研发速查手册
-│   ├── poc-runbook.md             # 5 条 PoC Go/No-Go 验收手册与排障速查
-│   └── adr/                       # 架构决策记录（0001-0003）
+│   ├── agent-deploy-runbook.md           # 可直接交给内网 Coding Agent 逐步执行的部署手册
+│   ├── agent-deploy-troubleshooting.md   # Agent 按需读取的排障与回滚参考手册
+│   ├── developer-quickstart.md           # 一页纸 Windows 10 / Ubuntu 研发速查手册
+│   ├── poc-runbook.md                    # 5 条 PoC Go/No-Go 验收手册与排障速查
+│   └── adr/                              # 架构决策记录（0001-0003）
 ├── .github/workflows/ci.yml       # 自动化语法、Compose 与脱敏门禁 CI
 ├── CHANGELOG.md                   # 版本更新日志
 ├── VERSION                        # 当前版本号（0.2.0）
