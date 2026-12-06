@@ -156,14 +156,14 @@ Developers only need Node.js (v18+) and network reachability to your intranet Sk
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
   -SkillHubUrl "https://skillhub.internal.example.com" `
-  -NpmRegistry "http://192.0.2.10:4873"
+  -NpmRegistry "http://192.0.2.10:14873"
 ```
 
 **macOS / Linux (Bash):**
 ```bash
 ./client/setup-client.sh \
   --skillhub-url "https://skillhub.internal.example.com" \
-  --npm-registry "http://192.0.2.10:4873"
+  --npm-registry "http://192.0.2.10:14873"
 ```
 
 *(Pass `-CaCert` / `--ca-cert` if your intranet HTTPS endpoints use a private CA.)*
@@ -206,7 +206,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
    ./deploy/scripts/import-deps.sh /path/to/deps-delta-YYYYMMDD-HHMMSS.tar.gz
    ```
 
-*(Developers can configure both mirrors plus SkillHub CLI in one shot by passing `-PypiIndexUrl "http://192.0.2.10:8081/simple/"` / `--pypi-index-url` to `client/setup-client.{ps1,sh}`.)*
+*(Developers can configure both mirrors plus SkillHub CLI in one shot by passing `-PypiIndexUrl "http://192.0.2.10:18081/simple/"` / `--pypi-index-url` to `client/setup-client.{ps1,sh}`.)*
 
 ---
 

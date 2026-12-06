@@ -24,7 +24,7 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     restart: unless-stopped
     ports:
-      - "${POSTGRES_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-15432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-skillhub}
       POSTGRES_USER: ${POSTGRES_USER:-skillhub}
@@ -41,7 +41,7 @@ services:
     image: ${REDIS_IMAGE:-redis:7-alpine}
     restart: unless-stopped
     ports:
-      - "${REDIS_BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+      - "${REDIS_BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-16379}:6379"
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
@@ -69,7 +69,7 @@ services:
     image: ${SKILLHUB_SERVER_IMAGE:-ghcr.io/iflytek/skillhub-server}:${SKILLHUB_VERSION:-v0.2.29}
     restart: unless-stopped
     ports:
-      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}:8080"
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-18080}:8080"
     env_file:
       # Authentik OIDC settings live in deploy/oidc.env (copied from oidc.env.example).
       # Kept separate so commented/absent OIDC keys never inject empty strings into Spring Boot.
@@ -145,7 +145,7 @@ services:
     image: ${SKILLHUB_WEB_IMAGE:-ghcr.io/iflytek/skillhub-web}:${SKILLHUB_VERSION:-v0.2.29}
     restart: unless-stopped
     ports:
-      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8088}:80"
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-18088}:80"
     environment:
       SKILLHUB_API_UPSTREAM: http://server:8080
       SKILLHUB_TRUST_FORWARDED_PROTO: ${SKILLHUB_TRUST_FORWARDED_PROTO:-true}
@@ -168,7 +168,7 @@ services:
     image: ${VERDACCIO_IMAGE:-verdaccio/verdaccio:6}
     restart: unless-stopped
     ports:
-      - "${VERDACCIO_BIND_ADDRESS:-0.0.0.0}:${VERDACCIO_PORT:-4873}:4873"
+      - "${VERDACCIO_BIND_ADDRESS:-0.0.0.0}:${VERDACCIO_PORT:-14873}:4873"
     volumes:
       - ./verdaccio/config.yaml:/verdaccio/conf/config.yaml:ro
       - ./verdaccio/storage:/verdaccio/storage
@@ -182,7 +182,7 @@ services:
     image: ${PYPISERVER_IMAGE:-pypiserver/pypiserver:v2.3.2}
     restart: unless-stopped
     ports:
-      - "${PYPI_BIND_ADDRESS:-0.0.0.0}:${PYPI_PORT:-8081}:8080"
+      - "${PYPI_BIND_ADDRESS:-0.0.0.0}:${PYPI_PORT:-18081}:8080"
     command:
       - run
       - -p

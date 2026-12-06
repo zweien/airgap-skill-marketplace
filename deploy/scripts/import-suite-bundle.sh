@@ -16,11 +16,11 @@ set -euo pipefail
 #     --token "$SKILLHUB_TOKEN"
 #
 #   ./deploy/scripts/import-suite-bundle.sh \
-#     --url http://127.0.0.1:8080 \
+#     --url http://127.0.0.1:18080 \
 #     --bundle ./dist/matt-pocock-skills-suite-bundle-1.0.0.zip \
 #     --username admin --password 'ChangeMe!2026'
 
-BASE_URL="${SKILLHUB_REGISTRY:-http://127.0.0.1:8080}"
+BASE_URL="${SKILLHUB_REGISTRY:-http://127.0.0.1:18080}"
 BUNDLE_ZIP=""
 API_TOKEN="${SKILLHUB_TOKEN:-}"
 USERNAME=""

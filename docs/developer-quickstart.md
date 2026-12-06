@@ -4,8 +4,8 @@
 
 > 请先向管理员获取以下 3 个内网地址（以及可选的私有 CA 证书文件 `internal-ca.crt`）：
 > - SkillHub 地址（例：`https://skillhub.internal.example.com`）
-> - 内网 npm 镜像地址（例：`https://npm.internal.example.com` 或 `http://192.0.2.10:4873`）
-> - 内网 PyPI 镜像地址（例：`https://pypi.internal.example.com/simple/` 或 `http://192.0.2.10:8081/simple/`）
+> - 内网 npm 镜像地址（例：`https://npm.internal.example.com` 或 `http://192.0.2.10:14873`）
+> - 内网 PyPI 镜像地址（例：`https://pypi.internal.example.com/simple/` 或 `http://192.0.2.10:18081/simple/`）
 
 ---
 

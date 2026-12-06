@@ -10,7 +10,7 @@
 .EXAMPLE
   .\client\setup-client.ps1 `
     -SkillHubUrl "https://skillhub.internal.example.com" `
-    -NpmRegistry "http://192.0.2.10:4873"
+    -NpmRegistry "http://192.0.2.10:14873"
 
 .EXAMPLE
   .\client\setup-client.ps1 `

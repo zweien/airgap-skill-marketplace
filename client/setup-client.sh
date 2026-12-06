@@ -11,7 +11,7 @@ set -euo pipefail
 # Usage:
 #   ./client/setup-client.sh \
 #     --skillhub-url https://skillhub.internal.example.com \
-#     --npm-registry http://192.0.2.10:4873 \
+#     --npm-registry http://192.0.2.10:14873 \
 #     [--ca-cert /path/to/internal-ca.crt] \
 #     [--set-global-npm] \
 #     [--cli-version latest]
@@ -62,7 +62,7 @@ done
 
 if [[ -z "${SKILLHUB_URL}" || -z "${NPM_REGISTRY}" ]]; then
   echo "ERROR: both --skillhub-url and --npm-registry are required." >&2
-  echo "Example: $0 --skillhub-url https://skillhub.internal.example.com --npm-registry http://192.0.2.10:4873" >&2
+  echo "Example: $0 --skillhub-url https://skillhub.internal.example.com --npm-registry http://192.0.2.10:14873" >&2
   exit 1
 fi
 

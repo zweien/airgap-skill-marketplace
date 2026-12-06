@@ -26,10 +26,11 @@ docker --version
 docker compose version
 python3 --version
 df -h / /opt /var/lib/docker 2>/dev/null || df -h /
-ss -tlnp 2>/dev/null | grep -E ':(80|443|4873|5432|6379|8080|8081|8088)\b' || true
+ss -tlnp 2>/dev/null | grep -E ':(80|443|14873|15432|16379|18080|18081|18088)\b' || true
 ```
 
 Also check whether `/opt/airgap-skill-marketplace` already exists and whether the operator mentioned a bundle directory path.
+*(Default host ports use a dedicated `1xxxx` block—`18088` Web, `18080` API, `14873` Verdaccio, `18081` pypiserver, `15432` Postgres, `16379` Redis—to avoid clashes with common `8080/8081/5432/6379` services. If any `1xxxx` port is occupied, pick a free alternative and set it in `deploy/.env`.)*
 
 ### 0.2 Ask the operator ONCE for missing inputs
 
@@ -44,7 +45,7 @@ Present a 3-line summary of the preflight check (OS, Docker Compose v2 status, f
    - Any Suite Bundle ZIP paths to import (e.g., `matt-pocock-skills-suite-bundle-*.zip`, `dyz-gongwen-skills-suite-bundle-*.zip`)
 3. *(Branch A only)* **Deployment parameters**:
    - Install directory (default: `/opt/airgap-skill-marketplace`)
-   - Public SkillHub URL (e.g., `https://skillhub.internal.example.com`, or `http://<host-ip>:8088` for initial HTTP smoke test) + whether behind an HTTPS reverse proxy (`yes`/`no`)
+   - Public SkillHub URL (e.g., `https://skillhub.internal.example.com`, or `http://<host-ip>:18088` for initial HTTP smoke test) + whether behind an HTTPS reverse proxy (`yes`/`no`)
    - Internal OpenAI-compatible LLM for `skill-scanner`: `BASE_URL` (ending with `/v1`), `API_KEY`, `MODEL` — or `skip for now`
    - Authentik OIDC: `CLIENT_ID`, `CLIENT_SECRET`, `ISSUER_URI` (must end with `/`, e.g. `https://<authentik>/application/o/skillhub/`) — or `configure later`
    - Intranet private CA root certificate path (`.crt`/`.pem`) — or `none`
@@ -138,14 +139,15 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --wait
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 ```
 
-Run local endpoint checks:
+Run local endpoint checks (reading configured ports from `deploy/.env`):
 
 ```bash
-curl -fsS http://127.0.0.1:8088/nginx-health
-curl -fsS http://127.0.0.1:8080/actuator/health
-curl -fsS http://127.0.0.1:4873/-/ping
-curl -fsS http://127.0.0.1:8081/health
-curl -fsS http://127.0.0.1:8081/simple/ | head -n 20
+set -a && source deploy/.env && set +a
+curl -fsS "http://127.0.0.1:${WEB_PORT:-18088}/nginx-health"
+curl -fsS "http://127.0.0.1:${API_PORT:-18080}/actuator/health"
+curl -fsS "http://127.0.0.1:${VERDACCIO_PORT:-14873}/-/ping"
+curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/health"
+curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/simple/" | head -n 20
 ```
 
 **Completion Criterion (Step A4)**:
@@ -173,12 +175,13 @@ curl -fsS ${CA_FLAG:-} "<SKILLHUB_PUBLIC_BASE_URL>/nginx-health"
 
 ### Step A6 — Import Skill Suite Bundles *(Skip if no ZIP paths supplied)*
 
-For each confirmed Suite Bundle ZIP, run the idempotent importer against the local API port (`http://127.0.0.1:8080`):
+For each confirmed Suite Bundle ZIP, run the idempotent importer against the local API port (`http://127.0.0.1:${API_PORT:-18080}`):
 
 ```bash
 cd "${INSTALL_DIR}"
+set -a && source deploy/.env && set +a
 ./deploy/scripts/import-suite-bundle.sh \
-  --url http://127.0.0.1:8080 \
+  --url "http://127.0.0.1:${API_PORT:-18080}" \
   --bundle "<path-to-suite-bundle.zip>" \
   --username admin \
   --password "<BOOTSTRAP_ADMIN_PASSWORD>"
@@ -194,8 +197,9 @@ cd "${INSTALL_DIR}"
 
 1. Verify offline mirrors serve real packages:
    ```bash
-   curl -fsS http://127.0.0.1:4873/@astron-team%2fskillhub | head -c 200 && echo ""
-   curl -fsS http://127.0.0.1:8081/simple/python-docx/ | grep -i '\.whl' | head -n 5
+   set -a && source deploy/.env && set +a
+   curl -fsS "http://127.0.0.1:${VERDACCIO_PORT:-14873}/@astron-team%2fskillhub" | head -c 200 && echo ""
+   curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/simple/python-docx/" | grep -i '\.whl' | head -n 5
    ```
 2. Ask the operator to verify in their browser:
    - Open `<SKILLHUB_PUBLIC_BASE_URL>` (confirm fast load with zero hung external CDN requests).
@@ -228,11 +232,12 @@ cd "${INSTALL_DIR}"
 Verify mirrors are healthy and serving the newly added package(s):
 
 ```bash
-curl -fsS http://127.0.0.1:4873/-/ping
-curl -fsS http://127.0.0.1:8081/health
+set -a && source deploy/.env && set +a
+curl -fsS "http://127.0.0.1:${VERDACCIO_PORT:-14873}/-/ping"
+curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/health"
 # Replace <pkg> with a newly imported npm or Python package name:
-# curl -fsS http://127.0.0.1:4873/<npm-pkg> | head -c 200
-# curl -fsS http://127.0.0.1:8081/simple/<pypi-pkg>/ | grep -i '\.whl' | head -n 5
+# curl -fsS "http://127.0.0.1:${VERDACCIO_PORT:-14873}/<npm-pkg>" | head -c 200
+# curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/simple/<pypi-pkg>/" | grep -i '\.whl' | head -n 5
 ```
 
 **Completion Criterion (Branch B)**:
@@ -247,8 +252,9 @@ Use this branch when the operator transfers a new or updated `*-suite-bundle-*.z
 1. Prefer API Token (`--token`) if Authentik SSO is active, or `--username`/`--password` if local bootstrap admin is enabled:
    ```bash
    cd "${INSTALL_DIR}"
+   set -a && source deploy/.env && set +a
    ./deploy/scripts/import-suite-bundle.sh \
-     --url http://127.0.0.1:8080 \
+     --url "http://127.0.0.1:${API_PORT:-18080}" \
      --bundle "<path-to-suite-bundle.zip>" \
      --token "<SKILLHUB_API_TOKEN>"
    ```

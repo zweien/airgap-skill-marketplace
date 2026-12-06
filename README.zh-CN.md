@@ -152,14 +152,14 @@ cd /opt/airgap-skill-marketplace
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
   -SkillHubUrl "https://skillhub.internal.example.com" `
-  -NpmRegistry "http://192.0.2.10:4873"
+  -NpmRegistry "http://192.0.2.10:14873"
 ```
 
 **macOS / Linux (Bash)：**
 ```bash
 ./client/setup-client.sh \
   --skillhub-url "https://skillhub.internal.example.com" \
-  --npm-registry "http://192.0.2.10:4873"
+  --npm-registry "http://192.0.2.10:14873"
 ```
 
 *(若内网服务使用私有 CA 证书，附加 `-CaCert` / `--ca-cert` 参数即可自动注入 `NODE_EXTRA_CA_CERTS` 与 npm `cafile`。)*
@@ -202,7 +202,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
    ./deploy/scripts/import-deps.sh /path/to/deps-delta-YYYYMMDD-HHMMSS.tar.gz
    ```
 
-*(研发本机执行 `client/setup-client.{ps1,sh}` 时附带 `-PypiIndexUrl "http://192.0.2.10:8081/simple/"` / `--pypi-index-url` 参数，即可一步配齐 SkillHub CLI + 内网 npm 源 + 内网 pip 源。)*
+*(研发本机执行 `client/setup-client.{ps1,sh}` 时附带 `-PypiIndexUrl "http://192.0.2.10:18081/simple/"` / `--pypi-index-url` 参数，即可一步配齐 SkillHub CLI + 内网 npm 源 + 内网 pip 源。)*
 
 ---
 

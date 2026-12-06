@@ -14,7 +14,7 @@
 .EXAMPLE
   # Authenticate with local bootstrap admin (local test / initial PoC)
   powershell -ExecutionPolicy Bypass -File .\deploy\scripts\import-suite-bundle.ps1 `
-    -Url "http://127.0.0.1:8080" `
+    -Url "http://127.0.0.1:18080" `
     -Bundle ".\dist\matt-pocock-skills-suite-bundle-1.0.0.zip" `
     -Username "admin" -Password "ChangeMe!2026"
 #>
@@ -23,7 +23,7 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$Bundle,
 
-  [string]$Url = "http://127.0.0.1:8080",
+  [string]$Url = "http://127.0.0.1:18080",
   [string]$Token = "",
   [string]$Username = "",
   [string]$Password = "",

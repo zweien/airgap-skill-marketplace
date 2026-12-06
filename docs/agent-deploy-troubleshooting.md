@@ -107,7 +107,7 @@ Consult this file **only** when a completion criterion in [`docs/agent-deploy-ru
   - **`Suite Bundle confirmation is disabled`**: Confirm `SKILLHUB_SUITE_BUNDLE_CONFIRMATION_ENABLED=true` and `SKILLHUB_SUITE_REVIEW_WRITES_ENABLED=true` in `deploy/.env`, then recreate `server`.
   - **`Target Suite coordinate already exists`**: The Suite was already created with `mode: CREATE`. Either delete the existing draft in Web UI (`/dashboard/suites`) or repackage with `-Mode UPDATE -BaseVersion <prev>`.
   - **`REPREVIEW_REQUIRED` exceeded default 10 rounds**: Re-run `./deploy/scripts/import-suite-bundle.sh` with `--max-rounds 20` (the script is idempotent and reuses already-published members).
-  - **Nginx `413 Request Entity Too Large`**: Target local API `http://127.0.0.1:8080` directly when running on the Ubuntu host, or increase `client_max_body_size 120m` in Nginx.
+  - **Nginx `413 Request Entity Too Large`**: Target local API `http://127.0.0.1:${API_PORT:-18080}` directly when running on the Ubuntu host, or increase `client_max_body_size 120m` in Nginx.
 
 ---
 
