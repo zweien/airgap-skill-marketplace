@@ -16,7 +16,7 @@ param(
   [string]$Output = "",
   [string[]]$ExtraPackages = @(),
   [string]$PackagesFile = "",
-  [string[]]$PythonVersions = @("3.10", "3.11", "3.12"),
+  [string[]]$PythonVersions = @("3.12", "3.13"),
   [string[]]$Platforms = @("win_amd64", "manylinux2014_x86_64"),
   [string]$PythonImage = "python:3.12-slim",
   [string]$PipIndexUrl = ""

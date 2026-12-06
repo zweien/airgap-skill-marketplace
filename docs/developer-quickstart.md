@@ -11,7 +11,7 @@
 
 ## 第 1 步：一键初始化本机环境（只需执行一次）
 
-前置要求：本机已安装 Node.js（v18+）；如需运行 Python 类 Skill 脚本，本机需有 Python 3.10–3.12。
+前置要求：本机已安装 Node.js（v18+）；如需运行 Python 类 Skill 脚本，本机需有 Python 3.12–3.13。
 
 ### Windows 10（PowerShell）
 ```powershell
@@ -75,6 +75,13 @@ skillhub whoami
 # 示例：安装公文写作套件所需的 5 个 Python 依赖（全离线走内网 pypiserver）
 pip install python-docx openpyxl lxml matplotlib pymupdf
 ```
+
+> 💡 **Ubuntu 24.04 提示**：Ubuntu 24.04 系统自带 Python 3.12 并启用了 PEP 668 保护，直接执行系统 `pip install` 会提示 `externally-managed-environment`。推荐使用虚拟环境安装（或在个人开发机追加 `--break-system-packages`）：
+> ```bash
+> python3 -m venv ~/.venvs/agent-skills
+> source ~/.venvs/agent-skills/bin/activate
+> pip install python-docx openpyxl lxml matplotlib pymupdf
+> ```
 
 > 遇到 `No matching distribution found`（内网镜像暂未收录该包）时，请把包名与版本号发给管理员，管理员在外网机追加到 `online/npm-packages.txt` 或 `online/pypi-packages.txt` 后跑一次 `sync-deps` 即可增量导入内网。
 
