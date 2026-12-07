@@ -34,8 +34,35 @@ if [[ "${VERDACCIO_RUNNING}" == "true" ]]; then
 fi
 
 echo "==> Extracting ${ARCHIVE} into ${STORAGE_DIR}..."
-# Never overwrite intranet htpasswd if the archive happens to include one.
-tar -xzf "${ARCHIVE}" -C "${STORAGE_DIR}" --exclude='./htpasswd' --exclude='htpasswd'
+# Never overwrite intranet htpasswd or local Verdaccio DB secret if present in the archive.
+tar -xzf "${ARCHIVE}" -C "${STORAGE_DIR}" \
+  --exclude='./htpasswd' --exclude='htpasswd' \
+  --exclude='./.verdaccio-db.json' --exclude='.verdaccio-db.json'
+
+# Rebuild .verdaccio-db.json package list so upstream-cached tarballs also appear in Verdaccio Web UI.
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "${STORAGE_DIR}" <<'PY'
+import json, pathlib, sys
+s = pathlib.Path(sys.argv[1])
+pkgs = sorted(
+    p.relative_to(s).parent.as_posix()
+    for p in s.rglob("package.json")
+    if p.relative_to(s).parent.as_posix()
+    and not p.relative_to(s).parent.as_posix().startswith(".")
+    and any(p.parent.glob("*.tgz"))
+)
+db_path = s / ".verdaccio-db.json"
+db = {"list": [], "secret": ""}
+if db_path.is_file():
+    try:
+        db = json.loads(db_path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+db["list"] = pkgs
+db_path.write_text(json.dumps(db) + "\n", encoding="utf-8")
+print(f"==> Indexed {len(pkgs)} npm package(s) in .verdaccio-db.json for Verdaccio Web UI.")
+PY
+fi
 
 # Verdaccio container runs as uid 10001:65533; ensure readability/writability.
 chmod -R a+rX "${STORAGE_DIR}" 2>/dev/null || true

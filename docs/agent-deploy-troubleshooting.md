@@ -79,6 +79,7 @@ Consult this file **only** when a completion criterion in [`docs/agent-deploy-ru
     docker compose -f deploy/docker-compose.yml --env-file deploy/.env restart verdaccio
     ```
   - Confirm `deploy/verdaccio/config.yaml` has **no** `uplinks:` section and sets `allow_offline: true`.
+  - **Web UI homepage shows empty list while `npm view`/`npm install` works**: Verdaccio 6 Web UI only lists packages recorded in `deploy/verdaccio/storage/.verdaccio-db.json` (`"list"`), whereas upstream-cached packages aren't added automatically. Re-run `./deploy/scripts/import-npm-delta.sh` (which rebuilds `.verdaccio-db.json` for all directories containing `package.json` + `*.tgz`) and restart `verdaccio`.
   - If a specific npm package is missing, harvest it online with `online/sync-deps.{ps1,sh}` and import via `./deploy/scripts/import-deps.sh`.
 
 ---
