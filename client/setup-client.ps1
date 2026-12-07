@@ -79,11 +79,12 @@ Write-Host "==> Ensuring universal skills directory $SkillsDir exists..."
 New-Item -ItemType Directory -Force -Path $SkillsDir, $SkillHubDir | Out-Null
 
 $CfgPath = Join-Path $SkillHubDir "config.json"
-Write-Host "==> Writing registry URL into $CfgPath (preserving existing keys)..."
+Write-Host "==> Writing registry URL into $CfgPath (preserving existing keys, UTF-8 without BOM)..."
 $CfgData = @{}
 if (Test-Path $CfgPath) {
   try {
-    $Parsed = Get-Content -Raw -Encoding UTF8 $CfgPath | ConvertFrom-Json
+    $RawCfg = [System.IO.File]::ReadAllText($CfgPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
+    $Parsed = $RawCfg | ConvertFrom-Json
     foreach ($prop in $Parsed.PSObject.Properties) {
       $CfgData[$prop.Name] = $prop.Value
     }
@@ -92,7 +93,7 @@ if (Test-Path $CfgPath) {
   }
 }
 $CfgData["registry"] = $SkillHubUrl
-($CfgData | ConvertTo-Json -Depth 10) | Set-Content -Encoding UTF8 $CfgPath
+[System.IO.File]::WriteAllText($CfgPath, ($CfgData | ConvertTo-Json -Depth 10) + "`n", (New-Object System.Text.UTF8Encoding($false)))
 
 if (-not [string]::IsNullOrWhiteSpace($PypiIndexUrl)) {
   $PypiUrl = $PypiIndexUrl.TrimEnd('/')

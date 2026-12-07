@@ -97,7 +97,7 @@ try {
   $HarvestDir = Join-Path $TmpWork "harvest"
   $NpmCache = Join-Path $TmpWork "npm-cache"
   New-Item -ItemType Directory -Force -Path $HarvestDir, $NpmCache | Out-Null
-  '{"name":"airgap-offline-harvest","private":true,"version":"0.0.0"}' | Set-Content -Encoding UTF8 (Join-Path $HarvestDir "package.json")
+  [System.IO.File]::WriteAllText((Join-Path $HarvestDir "package.json"), '{"name":"airgap-offline-harvest","private":true,"version":"0.0.0"}' + "`n", (New-Object System.Text.UTF8Encoding($false)))
 
   & npm.cmd install `
     --prefix $HarvestDir `
