@@ -83,35 +83,46 @@ Consult this file **only** when a completion criterion in [`docs/agent-deploy-ru
 
 ---
 
-## 6. `pypiserver` missing wheel on Ubuntu 22.04 or Windows 10
+## 6. `pypiserver` missing wheel or stale `/simple/` index after delta import
 
-- **Symptom**: `ERROR: Could not find a version that satisfies the requirement ...` on developer workstation.
+- **Symptom**: `ERROR: Could not find a version that satisfies the requirement ...` on developer workstation even though the `.whl` file exists in `deploy/pypi/packages/`.
 - **Diagnostic**:
-  Check the developer's Python version & OS (`python3 --version` and `uname -m`), then check what wheels exist in `deploy/pypi/packages/`:
+  Check the developer's Python version & OS (`python3 --version` and `uname -m`), verify the wheel exists on disk, and check what `pypiserver` actually serves:
   ```bash
   ls deploy/pypi/packages | grep -i "<package-name>"
+  curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/simple/<package-name>/"
   ```
 - **Fix**:
-  - Ensure the online harvest included the matching Python minor version (Ubuntu 22.04 = `3.10`, Ubuntu 24.04 = `3.12`) and platform (`manylinux2014_x86_64` or `win_amd64`).
-  - Re-run `online/sync-deps.{ps1,sh}` on the online machine and import the delta with `./deploy/scripts/import-deps.sh`.
+  - **Stale cache**: Ensure `deploy/docker-compose.yml` launches `pypiserver` with `--backend simple-dir` (not the default `cached-dir` auto backend) and run `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d pypiserver` (or `restart pypiserver`).
+  - **Missing Python version/platform**: Ensure the online harvest matrix covers the target Python minor version (default `3.12, 3.13` × `win_amd64, manylinux2014_x86_64`) and re-run `online/sync-deps.{ps1,sh}` → `./deploy/scripts/import-deps.sh`.
 
 ---
 
-## 7. `import-suite-bundle.sh` fails or hits `max rounds`
+## 7. Large Skill / Suite / Batch import errors (`Too many files`, HTTP 429, `max rounds`)
 
 - **Diagnostic**: Inspect the script's last JSON error output and server logs:
   ```bash
-  docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail 60 server | grep -iE 'bundle|suite|error'
+  docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail 60 server | grep -iE 'bundle|suite|publish|429|error'
   ```
 - **Common causes & fixes**:
+  - **`Package validation failed: Too many files: more than 100`**: Set `SKILLHUB_PUBLISH_MAX_FILE_COUNT=20000` in `deploy/docker-compose.yml` / `deploy/.env` and recreate `server`.
+  - **`skill-scanner` logs HTTP 400 on >500-file Skills (e.g. `ppt-master`)**: Upstream `skill-scanner` hardcodes `MAX_ZIP_ENTRIES = 500`. Admin-published Skills still become `PUBLISHED` and downloadable; verify via `GET /api/v1/skills/global/<slug>` rather than rolling back.
+  - **HTTP `429 Too Many Requests` during batch or large Suite imports**: Set `SKILLHUB_RATELIMIT_CATEGORIES_PUBLISH_AUTHENTICATED=120` in `deploy/docker-compose.yml` / `deploy/.env` and recreate `server`. Latest `import-batch-delta.sh` and `import-suite-bundle.sh` also back off 10s and retry automatically.
   - **`Suite Bundle confirmation is disabled`**: Confirm `SKILLHUB_SUITE_BUNDLE_CONFIRMATION_ENABLED=true` and `SKILLHUB_SUITE_REVIEW_WRITES_ENABLED=true` in `deploy/.env`, then recreate `server`.
-  - **`Target Suite coordinate already exists`**: The Suite was already created with `mode: CREATE`. Either delete the existing draft in Web UI (`/dashboard/suites`) or repackage with `-Mode UPDATE -BaseVersion <prev>`.
-  - **`REPREVIEW_REQUIRED` exceeded default 10 rounds**: Re-run `./deploy/scripts/import-suite-bundle.sh` with `--max-rounds 20` (the script is idempotent and reuses already-published members).
+  - **`Target Suite coordinate already exists`**: Use `./deploy/scripts/import-batch-delta.sh` (which auto-adapts `SUITE.yaml` from `CREATE` to `UPDATE` with the live `baseVersion`), or repackage with `-Mode UPDATE -BaseVersion <prev>`.
+  - **`REPREVIEW_REQUIRED` exceeded default 25 rounds**: Re-run `./deploy/scripts/import-suite-bundle.sh` with `--max-rounds 40` (idempotent; reuses already-published members).
   - **Nginx `413 Request Entity Too Large`**: Target local API `http://127.0.0.1:${API_PORT:-18080}` directly when running on the Ubuntu host, or increase `client_max_body_size 120m` in Nginx.
 
 ---
 
-## 8. Rollback / Recovery
+## 8. Windows 10 `skillhub login` / `list` / `whoami` returns `Error: unexpected failure`
+
+- **Cause**: PowerShell 5.1 `Set-Content -Encoding UTF8` writes a UTF-8 BOM (`0xEF 0xBB 0xBF`) into `%USERPROFILE%\.skillhub\config.json`, which causes the Node-based `skillhub` CLI JSON parser to crash.
+- **Fix**: Re-run the latest `client/setup-client.ps1` (which writes BOM-free UTF-8 and strips existing BOMs), or rewrite `%USERPROFILE%\.skillhub\config.json` without BOM via `[System.IO.File]::WriteAllText(..., New-Object System.Text.UTF8Encoding($false))`.
+
+---
+
+## 9. Rollback / Recovery
 
 If an upgrade or migration fails and a backup exists under `backups/skillhub-backup-*`:
 

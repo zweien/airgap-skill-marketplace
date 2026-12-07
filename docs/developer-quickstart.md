@@ -72,8 +72,13 @@ skillhub whoami
 部分带自动化脚本的套件（例如公文排版套件）需要 Python 第三方库。初始化脚本已经自动帮你配好内网离线 `pip` 源，直接安装即可：
 
 ```bash
-# 示例：安装公文写作套件所需的 5 个 Python 依赖（全离线走内网 pypiserver）
+# 示例 1：安装公文写作套件所需的 Python 依赖（全离线走内网 pypiserver）
 pip install python-docx openpyxl lxml matplotlib pymupdf
+
+# 示例 2：安装带 requirements.txt 的 Skill（如 ppt-master）全部配套依赖
+pip install -r ~/.agents/skills/ppt-master/requirements.txt
+# Windows PowerShell / CMD：
+# pip install -r "%USERPROFILE%\.agents\skills\ppt-master\requirements.txt"
 ```
 
 > 💡 **Ubuntu 24.04 提示**：Ubuntu 24.04 系统自带 Python 3.12 并启用了 PEP 668 保护，直接执行系统 `pip install` 会提示 `externally-managed-environment`。推荐使用虚拟环境安装（或在个人开发机追加 `--break-system-packages`）：
@@ -90,5 +95,6 @@ pip install python-docx openpyxl lxml matplotlib pymupdf
 ## 常见问题速查
 
 - **Windows 10 报 `running scripts is disabled on this system`**：执行 `skillhub.cmd` / `npm.cmd`，不要直接敲 `skillhub` / `npm`；运行 `.ps1` 脚本时统一加 `powershell -ExecutionPolicy Bypass -File ...`。
+- **Windows 10 执行 `skillhub login` / `list` / `whoami` 报 `Error: unexpected failure`**：常见原因是 `~/.skillhub/config.json` 含 UTF-8 BOM（旧版 PowerShell `Set-Content -Encoding UTF8` 写入所致）。重新运行最新版 `client/setup-client.ps1` 或在 PowerShell 中以无 BOM UTF-8 重写该文件即可恢复。
 - **Coding Agent 没识别到刚装的 Skill**：确认 `~/.agents/skills/<slug>/SKILL.md` 存在，然后重启或新开一次 Agent 会话。
 - **HTTPS 报证书不可信**：重新运行第 1 步脚本并带上私有 CA 证书路径（`-CaCert` / `--ca-cert`），Ubuntu 用户需把 `export NODE_EXTRA_CA_CERTS=...` 写入 `~/.bashrc` 并 `source ~/.bashrc`。

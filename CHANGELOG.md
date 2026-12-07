@@ -5,6 +5,22 @@ All notable changes to **Air-Gap Skill Marketplace** are documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Periodic Batch Delta Sync (`online/skills-catalog.txt` + `online/sync-batch-delta.ps1` + `deploy/scripts/import-batch-delta.sh`)**: Unified catalog-driven incremental sync that auto-detects single Skills vs multi-Skill Suites, tracks Git/content & dependency-list watermarks, auto-discovers `requirements.txt` / `package.json`, packs ONE transfer archive (`dist/skillhub-batch-delta-*.tar.gz`), and imports idempotently into the intranet (including automatic `CREATE → UPDATE` Suite adaptation and dual-platform offline `pip --dry-run` verification).
+- **Reusable Intranet Agent Batch Runbook (`docs/agent-import-batch-delta.md`)**: Single self-contained runbook for air-gapped Ubuntu Coding Agents to execute every future periodic batch delta archive automatically.
+- **Large Icon-Rich Skill Support (`hugohe3/ppt-master` v6.10.1)**: Raised `SKILLHUB_PUBLISH_MAX_FILE_COUNT` default to `20000`, raised `SKILLHUB_RATELIMIT_CATEGORIES_PUBLISH_AUTHENTICATED` default to `120`, and added all 19 `ppt-master` Python dependencies to `online/pypi-packages.txt`.
+
+### Changed
+- **Dedicated `1xxxx` Host Port Range**: Migrated default intranet host ports to `18088` (Web), `18080` (API), `14873` (Verdaccio), `18081` (pypiserver), `15432` (PostgreSQL), and `16379` (Redis) to prevent collisions with common services.
+- **Python 3.12 / 3.13 Wheel Matrix**: Aligned default `online/sync-pypi-delta.{ps1,sh}` target matrix to `Python 3.12, 3.13` × `win_amd64, manylinux2014_x86_64` (matching Ubuntu 24.04 & Windows 10 Python 3.13 environments).
+- **Idempotent Suite Importer Resilience (`deploy/scripts/import-suite-bundle.sh`)**: Raised default `MAX_ROUNDS` to `25`, increased `REPREVIEW_REQUIRED` backoff to `6s`, and added automatic HTTP 429 rate-limit retry.
+
+### Fixed
+- **Windows PowerShell 5.1 UTF-8 BOM in `~/.skillhub/config.json`**: Updated `client/setup-client.ps1` to write BOM-free UTF-8 and strip existing BOMs so `skillhub login` / `list` / `whoami` never fail with `Error: unexpected failure`.
+- **`pypiserver` Stale Simple Index Cache**: Switched `pypiserver` to `--backend simple-dir` in `deploy/docker-compose.yml` and added automatic container refresh in `deploy/scripts/import-pypi-delta.sh` so newly imported `.whl` deltas appear immediately.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

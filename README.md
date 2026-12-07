@@ -81,12 +81,13 @@ flowchart LR
 
 | Capability | What's Included |
 |---|---|
-| **One-Click Offline Bundle** | Pulls pinned `linux/amd64` Docker images (`skillhub-server`, `skillhub-web`, `skillhub-scanner`, `postgres:16-alpine`, `redis:7-alpine`, `verdaccio:6`), pre-warms `@astron-team/skillhub` + transitive npm deps, and generates `MANIFEST.txt` & `SHA256SUMS.txt` on Windows or Linux/macOS. |
-| **Incremental npm Dependency Sync** | Maintain a persistent online staging Verdaccio storage; harvest new CLI tools, MCP servers, or Node deps on demand and export timestamped delta archives containing full `package.json` metadata + new `.tgz` tarballs for atomic intranet merge. |
-| **Isolated Local Sandbox** | `deploy/scripts/local-test.ps1` boots a fully isolated test stack (`skill-marketplace-local-test`) using your actual exported Verdaccio bundle and runs automated HTTP + offline `npm view` smoke checks before you ever transfer files into the intranet. |
+| **One-Click Offline Bundle** | Pulls 7 pinned `linux/amd64` Docker images (`skillhub-server`, `skillhub-web`, `skillhub-scanner`, `postgres:16-alpine`, `redis:7-alpine`, `verdaccio:6`, `pypiserver:v2.3.2`), pre-warms `@astron-team/skillhub` + npm/PyPI deps (`Python 3.12/3.13` × Windows/Linux), and generates `MANIFEST.txt` & `SHA256SUMS.txt`. |
+| **Periodic Batch Delta Sync** | Maintain a single URL catalog (`online/skills-catalog.txt`); `sync-batch-delta.ps1` tracks commit & dependency-list watermarks, auto-detects single Skills vs Suites, auto-harvests `requirements.txt` / `package.json` deps, and packs ONE transfer archive imported idempotently via `deploy/scripts/import-batch-delta.sh`. |
+| **Incremental npm & PyPI Sync** | Maintain persistent online staging directories; harvest new CLI tools, MCP servers, or compiled Python wheels on demand and export unified timestamped delta archives (`sync-deps.{ps1,sh}` → `import-deps.sh`). |
+| **Isolated Local Sandbox** | `deploy/scripts/local-test.ps1` boots a fully isolated test stack (`skill-marketplace-local-test`) using your actual exported Verdaccio & PyPI bundles and runs automated HTTP + offline `npm view` / `pypiserver` smoke checks before air-gap transfer. |
 | **Authentik OIDC & Private CA Ready** | Dedicated `deploy/oidc.env.example` for Authentik OIDC (loaded cleanly via optional `env_file`) plus `deploy/scripts/build-truststore.sh` to inject your intranet root CA into both the JVM `cacerts` and Python `ca-bundle.pem` offline. |
 | **Internal LLM Security Scan** | Wires `skillhub-scanner` (Cisco AI Skill Scanner + YARA rules + LLM-as-a-judge) directly to your intranet OpenAI-compatible `/v1/chat/completions` endpoint, with synthetic benign & malicious canary fixtures to prove detection works. |
-| **Universal Agent Directory** | Cross-platform developer setup scripts (`setup-client.ps1` / `setup-client.sh`) configure npm, install `@astron-team/skillhub`, persist `~/.skillhub/config.json`, and target the universal `~/.agents/skills` directory (plus optional project-level `./.agents/skills`). |
+| **Universal Agent Directory** | Cross-platform developer setup scripts (`setup-client.ps1` / `setup-client.sh`) configure npm & pip mirrors, install `@astron-team/skillhub`, persist BOM-free `~/.skillhub/config.json`, and target `~/.agents/skills` (plus optional `./.agents/skills`). |
 
 ---
 
@@ -105,8 +106,9 @@ powershell -ExecutionPolicy Bypass -File .\online\export-bundle.ps1
 ```
 
 This creates `dist/skillhub-offline-bundle-v0.2.29/` containing:
-- `docker-images-v0.2.29.tar.gz` — all 6 pinned container images
+- `docker-images-v0.2.29.tar.gz` — all 7 pinned container images (including `verdaccio:6` and `pypiserver:v2.3.2`)
 - `verdaccio-storage-full.tar.gz` — pre-warmed offline npm mirror storage (`@astron-team/skillhub` + dependencies)
+- `pypi-packages-full.tar.gz` — multi-platform offline Python wheels (`win_amd64` + `manylinux2014_x86_64` × Python 3.12 / 3.13)
 - `skill-marketplace-files.tar.gz` — deployment manifests, scripts, docs, and seed skills
 - `MANIFEST.txt` & `SHA256SUMS.txt`
 
@@ -156,14 +158,16 @@ Developers only need Node.js (v18+) and network reachability to your intranet Sk
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
   -SkillHubUrl "https://skillhub.internal.example.com" `
-  -NpmRegistry "http://192.0.2.10:14873"
+  -NpmRegistry "http://192.0.2.10:14873" `
+  -PypiIndexUrl "http://192.0.2.10:18081/simple/"
 ```
 
 **macOS / Linux (Bash):**
 ```bash
 ./client/setup-client.sh \
   --skillhub-url "https://skillhub.internal.example.com" \
-  --npm-registry "http://192.0.2.10:14873"
+  --npm-registry "http://192.0.2.10:14873" \
+  --pypi-index-url "http://192.0.2.10:18081/simple/"
 ```
 
 *(Pass `-CaCert` / `--ca-cert` if your intranet HTTPS endpoints use a private CA.)*
@@ -214,7 +218,7 @@ Instead of exporting and importing Skills one by one, track all desired GitHub S
 
 Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill helper scripts like `python-docx`, `openpyxl`, `matplotlib`, `pymupdf`) are needed inside the intranet, use the **unified one-command sync**:
 
-1. **Online machine** — add packages to `online/npm-packages.txt` and/or `online/pypi-packages.txt` (or pass inline flags) and build a **single** delta archive (automatically downloads multi-platform Windows + Linux wheels for Python 3.11/3.12 via Docker, no host Python required):
+1. **Online machine** — add packages to `online/npm-packages.txt` and/or `online/pypi-packages.txt` (or pass inline flags) and build a **single** delta archive (automatically downloads multi-platform Windows + Linux wheels for Python 3.12/3.13 via Docker, no host Python required):
    ```powershell
    # Windows
    powershell -ExecutionPolicy Bypass -File .\online\sync-deps.ps1
@@ -275,6 +279,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   └── poc-test/                  # Benign skill + synthetic security-scanner canary
 ├── docs/
 │   ├── agent-deploy-runbook.md           # Step-by-step runbook executable by an intranet Coding Agent
+│   ├── agent-import-batch-delta.md       # Reusable intranet Agent runbook for periodic batch deltas
 │   ├── agent-deploy-troubleshooting.md   # On-demand troubleshooting reference for the deploy agent
 │   ├── developer-quickstart.md           # One-page Windows 10 / Ubuntu developer quickstart
 │   ├── poc-runbook.md                    # 5-point PoC Go/No-Go verification runbook (ZH)
@@ -289,6 +294,8 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 
 ## Documentation & Governance
 
+- **[Agent Deployment Runbook](./docs/agent-deploy-runbook.md)** — Full intranet Ubuntu deployment & operations runbook executable by an AI Coding Agent.
+- **[Agent Periodic Batch Import Runbook](./docs/agent-import-batch-delta.md)** — Reusable intranet Agent runbook for importing `skillhub-batch-delta-*.tar.gz` archives.
 - **[GLOSSARY.md](./GLOSSARY.md)** — Canonical domain terminology (`Skill`, `Skill Marketplace`, `Security Scan`, `Team Namespace`, `Global Scope`, `Promotion`, `Offline Bundle`, `Artifact Mirror`).
 - **[ADR-0001](./docs/adr/0001-adopt-skillhub-via-offline-poc.md)** — Why we adopt `iflytek/skillhub` via a time-boxed offline PoC before considering a custom Git-native build.
 - **[ADR-0002](./docs/adr/0002-offline-verdaccio-sync-for-cli-and-deps.md)** — Why we pair an air-gapped Verdaccio mirror with incremental online-to-offline storage sync.

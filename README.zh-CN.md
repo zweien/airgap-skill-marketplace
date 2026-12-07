@@ -13,7 +13,7 @@
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
 [![Platform](https://img.shields.io/badge/Targets-Windows_10_%7C_Ubuntu-lightgrey.svg)](#4-研发本机一键初始化)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Agent 自动部署手册](./docs/agent-deploy-runbook.md) · [研发速查手册](./docs/developer-quickstart.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Agent 自动部署手册](./docs/agent-deploy-runbook.md) · [批次增量手册](./docs/agent-import-batch-delta.md) · [研发速查手册](./docs/developer-quickstart.md) · [更新日志](./CHANGELOG.md) · [PoC 验收手册](./docs/poc-runbook.md) · [领域术语表](./GLOSSARY.md) · [架构决策记录](./docs/adr/)
 
 </div>
 
@@ -81,12 +81,13 @@ flowchart LR
 
 | 能力 | 说明 |
 |---|---|
-| **一键构建全量离线包** | 支持 Windows（PowerShell）与 Linux/macOS（Bash），自动拉取锁定版本的 `linux/amd64` 镜像、预热 `@astron-team/skillhub` 及全部传递依赖，并输出 `MANIFEST.txt` 与 Linux 兼容的 `SHA256SUMS.txt`。 |
-| **外网到内网 npm 增量同步** | 外网维护持久化 Staging Verdaccio 目录；按需提取新 CLI / MCP Server / Node 依赖，按时间戳自动导出变动包的完整 `package.json` 元数据 + 新增 `.tgz`，内网一键原子合并重载。 |
-| **本机隔离测试沙箱** | `deploy/scripts/local-test.ps1` 直接加载刚打出的离线 Verdaccio 归档启动独立测试栈（不污染 `deploy/.env`），自动执行 Web / API / Scanner / 离线 `npm view` 冒烟校验。 |
+| **一键构建全量离线包** | 支持 Windows（PowerShell）与 Linux/macOS（Bash），自动拉取 7 个锁定版本的 `linux/amd64` 镜像（含 `verdaccio:6` 与 `pypiserver:v2.3.2`）、预热 `@astron-team/skillhub` 及跨平台 Python 3.12/3.13 二进制依赖，并输出 `MANIFEST.txt` 与 `SHA256SUMS.txt`。 |
+| **周期性批量增量同步（Skill + 套件 + 依赖）** | 平时只需往 `online/skills-catalog.txt` 贴 GitHub 链接；`sync-batch-delta.ps1` 自动按水位线只打包新增/变更 Skill 与套件、自动扫描 `requirements.txt` / `package.json` 提取增量依赖，内网一条 `import-batch-delta.sh` 全自动幂等导入并验收。 |
+| **独立 npm / PyPI 增量同步** | 外网维护持久化 Staging 目录；按需提取新 CLI / MCP Server / Python 编译库，打出单个合并增量包（`sync-deps.{ps1,sh}` → `import-deps.sh`），`pypiserver` 采用 `--backend simple-dir` 实时刷新索引。 |
+| **本机隔离测试沙箱** | `deploy/scripts/local-test.ps1` 直接加载刚打出的离线 Verdaccio / PyPI 归档启动独立测试栈（不污染 `deploy/.env`），自动执行 Web / API / Scanner / 离线镜像冒烟校验。 |
 | **Authentik OIDC 与私有 CA 开箱支持** | 独立的 `deploy/oidc.env.example`（通过可选 `env_file` 注入，避免空值阻塞启动），并内置离线 `build-truststore.sh` 自动生成 JVM `cacerts` 与 Python `ca-bundle.pem`。 |
 | **内网大模型安全审查** | 将 `skillhub-scanner`（Cisco AI Skill Scanner + YARA + LLM 审查）直接接入内网 OpenAI 兼容 `/v1/chat/completions` 接口，随仓附带正常测试包与合成恶意金丝雀用于验收。 |
-| **跨平台研发一键上手** | 提供 Windows（`setup-client.ps1`，兼容默认 ExecutionPolicy 调用 `npm.cmd`）与 macOS/Linux（`setup-client.sh`）脚本，自动配置内网源、安装 CLI、写入 `~/.skillhub/config.json` 并默认指向 `~/.agents/skills`。 |
+| **跨平台研发一键上手** | 提供 Windows（`setup-client.ps1`，兼容默认 ExecutionPolicy、无 BOM 写入配置）与 macOS/Linux（`setup-client.sh`）脚本，一键配齐 SkillHub CLI、内网 npm 源、内网 pip 源与 `~/.agents/skills`。 |
 
 ---
 
@@ -105,8 +106,9 @@ powershell -ExecutionPolicy Bypass -File .\online\export-bundle.ps1
 ```
 
 执行后在 `dist/skillhub-offline-bundle-v0.2.29/` 下生成：
-- `docker-images-v0.2.29.tar.gz` — 6 个锁定版本的容器镜像
+- `docker-images-v0.2.29.tar.gz` — 7 个锁定版本的容器镜像（含 `verdaccio:6` 与 `pypiserver:v2.3.2`）
 - `verdaccio-storage-full.tar.gz` — 预热好的离线 npm 仓库数据（含 `@astron-team/skillhub` 及全部传递依赖）
+- `pypi-packages-full.tar.gz` — 预热好的跨平台离线 Python 轮子（`win_amd64` + `manylinux2014_x86_64` × Python 3.12 / 3.13）
 - `skill-marketplace-files.tar.gz` — 部署编排、脚本、文档与冷启动种子 Skill
 - `MANIFEST.txt` 与 `SHA256SUMS.txt`
 
@@ -152,14 +154,16 @@ cd /opt/airgap-skill-marketplace
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
   -SkillHubUrl "https://skillhub.internal.example.com" `
-  -NpmRegistry "http://192.0.2.10:14873"
+  -NpmRegistry "http://192.0.2.10:14873" `
+  -PypiIndexUrl "http://192.0.2.10:18081/simple/"
 ```
 
 **macOS / Linux (Bash)：**
 ```bash
 ./client/setup-client.sh \
   --skillhub-url "https://skillhub.internal.example.com" \
-  --npm-registry "http://192.0.2.10:14873"
+  --npm-registry "http://192.0.2.10:14873" \
+  --pypi-index-url "http://192.0.2.10:18081/simple/"
 ```
 
 *(若内网服务使用私有 CA 证书，附加 `-CaCert` / `--ca-cert` 参数即可自动注入 `NODE_EXTRA_CA_CERTS` 与 npm `cafile`。)*
@@ -184,11 +188,33 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 
 ---
 
-## 日常一键增量同步依赖（npm + Python）
+## 周期性批量增量同步（Skill + 套件 + 依赖一包搞定，推荐）
 
-当内网需要新增或升级 npm 包（CLI、MCP Server）或 Python 库（如公文套件所需的 `python-docx`、`openpyxl`、`lxml`、`matplotlib`、`pymupdf`）时，只需**外网 1 条命令 + 内网 1 条命令**：
+无需逐个 Skill 手工导出导入，所有待同步的 GitHub Skill 仓库（自动识别单 Skill 或多 Skill 套件）和本地自研目录统一登记在 **`online/skills-catalog.txt`**，隔一段时间外网 1 条命令 + 内网 1 条命令即可闭环：
 
-1. **外网机** — 在 `online/npm-packages.txt` 或 `online/pypi-packages.txt` 中追加包名，运行统一提取脚本（PyPI 侧自动通过 Docker 容器跨平台拉取 Windows + Linux × Python 3.11/3.12 二进制 `.whl`，本机无需装 Python），打出**单个合并增量包**：
+1. **外网机** — 往 `online/skills-catalog.txt` 追加 GitHub 链接（或用 `-Add` 参数），运行统一批次打包脚本（自动按 commit 水位线跳过无变更项、自动扫描 `requirements.txt` / `package.json` 拉取新增依赖）：
+   ```powershell
+   # 快速新增一个 GitHub Skill 仓库并立即同步
+   powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1 -Add "https://github.com/owner/my-skill.git"
+
+   # 或按周期（每周/每半月）一键打包清单内全部新增与更新项
+   powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1
+   ```
+   输出唯一传输文件：`dist/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz`（及 `.sha256`）。
+
+2. **内网 Ubuntu 服务器** — 摆渡这 1 个 `.tar.gz` 后执行 1 条幂等导入命令（也可直接把 [`docs/agent-import-batch-delta.md`](./docs/agent-import-batch-delta.md) 交给内网 Agent 自动执行）：
+   ```bash
+   ./deploy/scripts/import-batch-delta.sh /tmp/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz
+   ```
+   自动完成 SHA256 校验、导入新增 npm/PyPI 依赖、幂等发布单 Skill（同版本跳过）、已有 Suite 自动从 `CREATE` 适配为 `UPDATE`、以及 Linux + Windows 双平台离线 `pip --dry-run` 校验。
+
+---
+
+## 单独增量同步依赖（npm + Python）
+
+如仅需补充 npm 包（CLI、MCP Server）或 Python 库（未涉及新 Skill），可直接使用统一依赖同步命令：
+
+1. **外网机** — 在 `online/npm-packages.txt` 或 `online/pypi-packages.txt` 中追加包名，运行统一提取脚本（PyPI 侧自动通过 Docker 容器跨平台拉取 Windows + Linux × Python 3.12/3.13 二进制 `.whl`，本机无需装 Python），打出**单个合并增量包**：
    ```powershell
    # Windows
    powershell -ExecutionPolicy Bypass -File .\online\sync-deps.ps1
@@ -212,13 +238,15 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 .
 ├── online/                        # 外网侧离线打包与增量提取
 │   ├── export-bundle.{ps1,sh}     # 全量离线包构建脚本（7 镜像 + npm + PyPI）
+│   ├── sync-batch-delta.ps1       # 周期性一键批次增量打包（Skill + Suite + 依赖）
+│   ├── skills-catalog.txt         # 统一 Skill / 套件清单（支持 GitHub 与本地目录）
 │   ├── sync-deps.{ps1,sh}         # 统一一键提取 npm + PyPI 合并增量包
 │   ├── sync-npm-delta.{ps1,sh}    # Verdaccio npm 增量依赖提取脚本
 │   ├── sync-pypi-delta.{ps1,sh}   # 跨平台 Docker Python wheel 提取脚本
-│   ├── sync-github-skills.ps1     # 跨网 GitHub Skill 仓库追踪打包脚本
+│   ├── sync-github-skills.ps1     # 传统仅 Suite 的 GitHub 追踪脚本（兼容保留）
 │   ├── npm-packages.txt           # 需提取的 npm 包清单
 │   ├── pypi-packages.txt          # 需提取的 Python 库清单
-│   ├── github-skills.txt          # 跟踪的公开 GitHub Skill 仓库清单
+│   ├── github-skills.txt          # 传统 Suite 仓库清单（兼容保留）
 │   └── verdaccio-staging.yaml     # 外网 staging Verdaccio 配置
 ├── deploy/                        # 内网侧 Docker Compose 与运维脚本
 │   ├── docker-compose.yml         # SkillHub v0.2.29 + Verdaccio + pypiserver (+ 可选 github-sync)
@@ -229,6 +257,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   ├── certs/README.md            # 内网私有 CA 证书注入指引
 │   └── scripts/
 │       ├── import-bundle.sh       # 内网全量离线包导入脚本
+│       ├── import-batch-delta.sh  # 内网一键批次增量导入（依赖 + 单 Skill + 套件）
 │       ├── import-deps.sh         # 内网统一一键导入 npm + PyPI 增量包
 │       ├── import-npm-delta.sh    # 内网 Verdaccio 增量合并脚本
 │       ├── import-pypi-delta.sh   # 内网 pypiserver 增量导入脚本
@@ -245,7 +274,8 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   ├── seed/                      # 内部编写规范、代码审查、提交规范 Skill
 │   └── poc-test/                  # 正常验证包 + 安全扫描合成金丝雀
 ├── docs/
-│   ├── agent-deploy-runbook.md           # 可直接交给内网 Coding Agent 逐步执行的部署手册
+│   ├── agent-deploy-runbook.md           # 可直接交给内网 Coding Agent 逐步执行的首次部署手册
+│   ├── agent-import-batch-delta.md       # 可长期复用的内网 Agent 周期批次增量导入手册
 │   ├── agent-deploy-troubleshooting.md   # Agent 按需读取的排障与回滚参考手册
 │   ├── developer-quickstart.md           # 一页纸 Windows 10 / Ubuntu 研发速查手册
 │   ├── poc-runbook.md                    # 5 条 PoC Go/No-Go 验收手册与排障速查

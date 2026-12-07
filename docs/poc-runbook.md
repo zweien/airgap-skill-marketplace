@@ -35,7 +35,7 @@ cd /opt/airgap-skill-marketplace
 ### 1.2 编辑内网配置
 
 1. 编辑 `deploy/.env`：
-   - `SKILLHUB_PUBLIC_BASE_URL`：填写内网访问地址（例如 `https://skillhub.internal.example.com`；纯 HTTP 冒烟时可暂填 `http://<内网IP>:8088` 并将 `SKILLHUB_TRUST_FORWARDED_PROTO=false`、`SESSION_COOKIE_SECURE=false`）。
+   - `SKILLHUB_PUBLIC_BASE_URL`：填写内网访问地址（例如 `https://skillhub.internal.example.com`；纯 HTTP 冒烟时可暂填 `http://<内网IP>:18088` 并将 `SKILLHUB_TRUST_FORWARDED_PROTO=false`、`SESSION_COOKIE_SECURE=false`）。
    - `POSTGRES_PASSWORD`：替换为强密码。
    - `SKILL_SCANNER_LLM_BASE_URL` / `SKILL_SCANNER_LLM_API_KEY` / `SKILL_SCANNER_LLM_MODEL`：填写内网 OpenAI 兼容大模型接口信息。
 2. （可选）若内网使用私有 CA 证书：
@@ -54,7 +54,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 ```
 
-确认所有核心容器（`postgres`、`redis`、`skill-scanner`、`server`、`web`、`verdaccio`）状态均为 `healthy`，`storage-permissions` 为 `Exited (0)`。
+确认所有核心容器（`postgres`、`redis`、`skill-scanner`、`server`、`web`、`verdaccio`、`pypiserver`）状态均为 `healthy`，`storage-permissions` 为 `Exited (0)`。
 
 ---
 
@@ -63,7 +63,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 ### 验收项 1：纯断网启动与前端无外网依赖卡死
 
 - [ ] 在完全断网的内网浏览器打开 `<SKILLHUB_PUBLIC_BASE_URL>`，打开 DevTools → Network 面板刷新页面。
-- [ ] **通过标准**：页面在 3 秒内正常渲染，无发往公网（Google Fonts / CDN / 外网统计）的挂起或超时请求；`curl -fsS http://127.0.0.1:4873/-/ping` 返回 `{}`。
+- [ ] **通过标准**：页面在 3 秒内正常渲染，无发往公网（Google Fonts / CDN / 外网统计）的挂起或超时请求；`curl -fsS http://127.0.0.1:14873/-/ping` 返回 `{}` 且 `curl -fsS http://127.0.0.1:18081/health` 返回 HTTP 200。
 
 ### 验收项 2：Authentik OIDC 单点登录与 Token 签发
 
@@ -94,9 +94,10 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 - [ ] 在一台纯内网研发电脑（Windows 执行 `client/setup-client.ps1`，macOS/Linux 执行 `client/setup-client.sh`）完成初始化：
   ```powershell
   # Windows 示例
-  .\client\setup-client.ps1 `
+  powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
     -SkillHubUrl "https://skillhub.internal.example.com" `
-    -NpmRegistry "http://<内网服务器IP>:4873"
+    -NpmRegistry "http://<内网服务器IP>:14873" `
+    -PypiIndexUrl "http://<内网服务器IP>:18081/simple/"
   ```
 - [ ] 在研发电脑终端执行完整闭环：
   ```bash
@@ -118,7 +119,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
   skillhub outdated --dir ~/.agents/skills
   skillhub upgrade team/poc-benign-hello --dir ~/.agents/skills
   ```
-- [ ] （可选加测）在外网机往 `online/npm-packages.txt` 追加 1 个小包（如 `ms@2.1.3`），运行 `./online/sync-npm-delta.sh` 打增量包，在内网执行 `./deploy/scripts/import-npm-delta.sh` 后验证内网 `npm view ms --registry http://<内网IP>:4873` 可见。
+- [ ] （可选加测）在外网机向 `online/skills-catalog.txt` 追加新 Skill 或向 `online/npm-packages.txt` / `online/pypi-packages.txt` 追加依赖，运行 `.\online\sync-batch-delta.ps1`（或 `sync-deps.{ps1,sh}`）打出增量包，在内网执行 `./deploy/scripts/import-batch-delta.sh`（或 `./deploy/scripts/import-deps.sh`）后验证内网 `npm view <pkg> --registry http://<内网IP>:14873` 与 `curl -fsS http://<内网IP>:18081/simple/` 可见。
 - [ ] **通过标准**：Web ZIP 下载、CLI 版本升级（`1.0.0` → `1.0.1`）以及增量镜像导入均无报错。
 
 ---

@@ -1,7 +1,7 @@
 # Intranet Coding Agent Deployment Runbook
 
 > **Audience**: An AI Coding Agent executing on an **air-gapped Ubuntu server** (no public internet) with a human operator present to supply environment values and complete browser actions.
-> **Scope**: First-time full deployment (Branch A), incremental npm/PyPI dependency sync (Branch B), and incremental Skill Suite Bundle import (Branch C).
+> **Scope**: First-time full deployment (Branch A), periodic batch delta import of Skills + Suites + dependencies (Branch B, recommended for ongoing updates), standalone npm/PyPI dependency sync (Branch C), and standalone Skill Suite Bundle import (Branch D).
 
 ## Operating Contract
 
@@ -38,11 +38,11 @@ Present a 3-line summary of the preflight check (OS, Docker Compose v2 status, f
 
 1. **Task branch**:
    - **Branch A**: First-time full intranet deployment
-   - **Branch B**: Incremental dependency import (`deps-delta-*.tar.gz` / `verdaccio-*` / `pypi-*`)
-   - **Branch C**: Incremental Skill Suite Bundle import (`*-suite-bundle-*.zip`)
+   - **Branch B (Recommended ongoing sync)**: Periodic batch delta import (`skillhub-batch-delta-*.tar.gz` — Skills + Suites + npm/PyPI deps in one shot)
+   - **Branch C**: Standalone incremental dependency import (`deps-delta-*.tar.gz` / `verdaccio-*` / `pypi-*`)
+   - **Branch D**: Standalone Skill Suite Bundle import (`*-suite-bundle-*.zip`)
 2. **Transfer file paths** on this Ubuntu host:
-   - Offline bundle directory (`skillhub-offline-bundle-v0.2.29/`) or delta archive path
-   - Any Suite Bundle ZIP paths to import (e.g., `matt-pocock-skills-suite-bundle-*.zip`, `dyz-gongwen-skills-suite-bundle-*.zip`)
+   - Offline bundle directory (`skillhub-offline-bundle-v0.2.29/`), batch delta archive (`skillhub-batch-delta-*.tar.gz`), or standalone dependency/suite archive path
 3. *(Branch A only)* **Deployment parameters**:
    - Install directory (default: `/opt/airgap-skill-marketplace`)
    - Public SkillHub URL (e.g., `https://skillhub.internal.example.com`, or `http://<host-ip>:18088` for initial HTTP smoke test) + whether behind an HTTPS reverse proxy (`yes`/`no`)
@@ -220,9 +220,28 @@ set -a && source deploy/.env && set +a
 
 ---
 
-## Branch B — Incremental Dependency Import (`npm` + `PyPI`)
+## Branch B — Periodic Batch Delta Import (Skills + Suites + Dependencies, Recommended)
 
-Use this branch when the operator transfers a new `deps-delta-*.tar.gz` (from `online/sync-deps.{ps1,sh}`), `verdaccio-storage-*.tar.gz`, or `pypi-packages-*.tar.gz`.
+Use this branch whenever the operator transfers a unified `skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz` produced by `online/sync-batch-delta.ps1`.
+
+Follow [`docs/agent-import-batch-delta.md`](./agent-import-batch-delta.md) (or run directly):
+
+```bash
+cd "${INSTALL_DIR}"
+./deploy/scripts/import-batch-delta.sh "<path-to-skillhub-batch-delta-*.tar.gz>"
+```
+
+*(For OIDC-only servers where local bootstrap admin is disabled, pass `SKILLHUB_TOKEN="<token>"`.)*
+
+**Completion Criterion (Branch B)**:
+- `import-batch-delta.sh` exits `0` and prints `BATCH DELTA IMPORT COMPLETED SUCCESSFULLY!`.
+- Report any newly created Suite draft review URLs (`<SKILLHUB_PUBLIC_BASE_URL>/dashboard/suites`) to the operator.
+
+---
+
+## Branch C — Standalone Incremental Dependency Import (`npm` + `PyPI`)
+
+Use this branch when the operator transfers a standalone `deps-delta-*.tar.gz` (from `online/sync-deps.{ps1,sh}`), `verdaccio-storage-*.tar.gz`, or `pypi-packages-*.tar.gz`.
 
 ```bash
 cd "${INSTALL_DIR}"
@@ -240,14 +259,14 @@ curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/health"
 # curl -fsS "http://127.0.0.1:${PYPI_PORT:-18081}/simple/<pypi-pkg>/" | grep -i '\.whl' | head -n 5
 ```
 
-**Completion Criterion (Branch B)**:
+**Completion Criterion (Branch C)**:
 - `import-deps.sh` exits `0`, both mirrors respond HTTP 200, and the newly imported package metadata/wheels appear in the index.
 
 ---
 
-## Branch C — Incremental Skill Suite Bundle Import
+## Branch D — Standalone Skill Suite Bundle Import
 
-Use this branch when the operator transfers a new or updated `*-suite-bundle-*.zip` (from `online/sync-github-skills.ps1` or `client/pack-suite-bundle.{ps1,sh}`).
+Use this branch when the operator transfers a standalone `*-suite-bundle-*.zip` (from `client/pack-suite-bundle.{ps1,sh}` or `online/sync-github-skills.ps1`).
 
 1. Prefer API Token (`--token`) if Authentik SSO is active, or `--username`/`--password` if local bootstrap admin is enabled:
    ```bash
@@ -261,7 +280,7 @@ Use this branch when the operator transfers a new or updated `*-suite-bundle-*.z
    *(If targeting HTTPS with a private CA, pass `--ca-cert deploy/certs/internal-ca.crt`.)*
 2. Report the Suite draft review URL (`<SKILLHUB_PUBLIC_BASE_URL>/dashboard/suites`) to the operator so they can approve & publish the new version.
 
-**Completion Criterion (Branch C)**:
+**Completion Criterion (Branch D)**:
 - `import-suite-bundle.sh` exits `0` with `SUITE_DRAFT_CREATED` or `WAITING_FOR_MEMBERS`, and the operator receives the exact Web URL to publish it.
 
 ---

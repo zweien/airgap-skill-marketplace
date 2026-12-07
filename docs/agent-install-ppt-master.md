@@ -1,7 +1,8 @@
 # 内网 Ubuntu Agent 自动安装手册：`ppt-master` Skill 及离线 Python 依赖
 
 > **适用对象**：运行在**纯内网（无公网）Ubuntu 服务器**上的 AI Coding Agent。
-> **任务目标**：导入 `ppt-master`（`v6.10.1`）增量包，升级 `deploy/docker-compose.yml` 与 PyPI 导入脚本，导入 116 个离线 Python 依赖轮子，将 `ppt-master` 发布至本地 SkillHub，并完成端到端离线验证。
+> **任务目标**：导入本次 `ppt-master-transfer.zip`（安装 `ppt-master` `v6.10.1` + 116 个离线 Python 轮子，并同步部署最新 `docker-compose.yml` 与批量增量导入脚本 `import-batch-delta.sh`）。
+> **后续批量更新提示**：本次就位后，今后定期批量新增 Skill / Suite / 依赖请直接使用通用批次手册 [`docs/agent-import-batch-delta.md`](./agent-import-batch-delta.md) 与 `./deploy/scripts/import-batch-delta.sh`。
 
 ---
 
@@ -106,7 +107,14 @@ cp -a deploy/scripts/import-pypi-delta.sh "deploy/scripts/import-pypi-delta.sh.b
 # 更新配置与导入脚本（不触碰 deploy/.env）
 cp "${TRANSFER_DIR}/deploy/docker-compose.yml" deploy/docker-compose.yml
 cp "${TRANSFER_DIR}/deploy/scripts/import-pypi-delta.sh" deploy/scripts/import-pypi-delta.sh
-chmod +x deploy/scripts/import-pypi-delta.sh
+if [[ -f "${TRANSFER_DIR}/deploy/scripts/import-batch-delta.sh" ]]; then
+  cp "${TRANSFER_DIR}/deploy/scripts/import-batch-delta.sh" deploy/scripts/import-batch-delta.sh
+fi
+if [[ -f "${TRANSFER_DIR}/deploy/scripts/import-suite-bundle.sh" ]]; then
+  cp -a deploy/scripts/import-suite-bundle.sh "deploy/scripts/import-suite-bundle.sh.bak.${TS}" 2>/dev/null || true
+  cp "${TRANSFER_DIR}/deploy/scripts/import-suite-bundle.sh" deploy/scripts/import-suite-bundle.sh
+fi
+chmod +x deploy/scripts/*.sh
 
 # 若现有 deploy/.env 显式设置了过小的 SKILLHUB_PUBLISH_MAX_FILE_COUNT，则安全调高至 20000
 if grep -qE '^SKILLHUB_PUBLISH_MAX_FILE_COUNT=' deploy/.env; then
