@@ -27,7 +27,7 @@
 2. **Skill 存在供应链安全风险** — Skill 包往往附带 Prompt 指令和执行脚本，上架前需要静态规则 + 内网大模型自动审查。
 3. **身份、证书与安装目录碎片化** — 需要无缝对接内网 SSO（Authentik OIDC）、内网私有 CA 证书，并统一安装到通用目录 `~/.agents/skills`。
 
-本项目围绕开源企业级 Skill 注册中心 [`iflytek/skillhub`](https://github.com/iflytek/skillhub)（锁定 `v0.2.29`），提供开箱即用的**外网全量/增量打包脚本 + 内网离线 Docker Compose（含纯离线 Verdaccio npm 镜像）+ 私有 CA 信任注入 + 双端研发初始化脚本 + 本机隔离测试沙箱**，帮助团队在导入内网前先在外网本机完整验证。
+本项目围绕开源企业级 Skill 注册中心 [`iflytek/skillhub`](https://github.com/iflytek/skillhub)（锁定 `v0.2.29`），提供开箱即用的**外网全量/周期批次增量打包脚本（单 Skill + 多 Skill 套件 + 自动依赖采集）+ 内网离线 Docker Compose（含纯离线 Verdaccio npm 与 `pypiserver` PyPI 双镜像）+ 私有 CA 信任注入 + 双端研发初始化脚本 + 本机隔离测试沙箱**，帮助团队在导入内网前先在外网本机完整验证。
 
 ---
 
@@ -37,23 +37,25 @@
 flowchart LR
     subgraph Online["外网跳板机 / 构建机"]
         EB["export-bundle.{ps1,sh}"]
+        SB["sync-batch-delta.ps1<br/>(skills-catalog.txt)"]
         SD["sync-deps.{ps1,sh}"]
         VS["Staging Verdaccio +<br/>Docker pip download"]
+        SB --> SD
         SD --> VS
     end
 
     subgraph Transfer["跨网摆渡"]
-        OB["Offline Bundle / 合并增量包<br/>镜像 + npm + PyPI + SHA256"]
+        OB["Offline Bundle / 批次增量包<br/>镜像 + Skill/套件 + npm + PyPI + SHA256"]
     end
 
     subgraph Intranet["纯内网环境（无外网）"]
-        subgraph Stack["单机 Docker Compose"]
-            WEB["SkillHub Web"]
-            SRV["SkillHub Server<br/>(Local FS 存储)"]
+        subgraph Stack["单机 Docker Compose（1xxxx 端口段）"]
+            WEB["SkillHub Web (:18088)"]
+            SRV["SkillHub Server (:18080)<br/>(Local FS, 2万文件上限)"]
             SCN["Skill Scanner<br/>(YARA + 内网大模型)"]
-            DB[("PostgreSQL 16<br/>+ Redis 7")]
-            VER["离线 Verdaccio<br/>(禁用 uplinks)"]
-            PYP["离线 pypiserver<br/>(--disable-fallback)"]
+            DB[("PostgreSQL 16 (:15432)<br/>+ Redis 7 (:16379)")]
+            VER["离线 Verdaccio (:14873)<br/>(禁用 uplinks)"]
+            PYP["离线 pypiserver (:18081)<br/>(simple-dir, 禁用回退)"]
             WEB --> SRV
             SRV --> DB
             SRV --> SCN
@@ -71,8 +73,9 @@ flowchart LR
     end
 
     EB --> OB
+    SB --> OB
     VS --> OB
-    OB --> Stack
+    OB -- "import-bundle / import-batch-delta" --> Stack
 ```
 
 ---
@@ -282,7 +285,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   └── adr/                              # 架构决策记录（0001-0003）
 ├── .github/workflows/ci.yml       # 自动化语法、Compose 与脱敏门禁 CI
 ├── CHANGELOG.md                   # 版本更新日志
-├── VERSION                        # 当前版本号（0.2.0）
+├── VERSION                        # 当前版本号（0.3.0）
 └── GLOSSARY.md                    # 领域术语表
 ```
 
@@ -290,6 +293,8 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 
 ## 文档与决策记录
 
+- **[Agent 自动部署手册](./docs/agent-deploy-runbook.md)** — 可直接交给内网 Ubuntu Coding Agent 逐步执行的首次部署与运维手册。
+- **[Agent 批次增量导入手册](./docs/agent-import-batch-delta.md)** — 可长期复用的内网 Agent 周期批次导入手册（`skillhub-batch-delta-*.tar.gz`）。
 - **[PoC 验收手册](./docs/poc-runbook.md)** — 完整的 5 条 Go/No-Go 验收线、Authentik OIDC 配置步骤与内网常见排障表。
 - **[GLOSSARY.md](./GLOSSARY.md)** — 项目统一领域术语定义。
 - **[ADR-0001](./docs/adr/0001-adopt-skillhub-via-offline-poc.md)** — 为何先通过离线 PoC 采用 `iflytek/skillhub` 而非基于 Gitea 自研。

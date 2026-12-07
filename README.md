@@ -13,7 +13,7 @@
 [![Agent Skills](https://img.shields.io/badge/Standard-SKILL.md-blueviolet.svg)](https://agentskills.io/)
 [![Platform](https://img.shields.io/badge/Targets-Windows_10_%7C_Ubuntu-lightgrey.svg)](#developer-workstation-setup)
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Agent Deploy Runbook](./docs/agent-deploy-runbook.md) · [Developer Quickstart](./docs/developer-quickstart.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Agent Deploy Runbook](./docs/agent-deploy-runbook.md) · [Batch Delta Runbook](./docs/agent-import-batch-delta.md) · [Developer Quickstart](./docs/developer-quickstart.md) · [Changelog](./CHANGELOG.md) · [PoC Runbook](./docs/poc-runbook.md) · [Glossary](./GLOSSARY.md) · [ADRs](./docs/adr/)
 
 </div>
 
@@ -27,7 +27,7 @@ Running AI Coding Agents (Claude Code, Cursor, Codex, OpenCode, Cline, Windsurf,
 2. **Untrusted skills are a supply-chain risk** — internal skills often bundle helper scripts and prompts that need automated security auditing before teammates install them.
 3. **Fragmented local paths & credentials** — teams need SSO login (OIDC), private CA trust injection, and one predictable install directory (`~/.agents/skills`).
 
-**Air-Gap Skill Marketplace** solves this end-to-end by packaging [`iflytek/skillhub`](https://github.com/iflytek/skillhub) (`v0.2.29`) together with an air-gapped **Verdaccio** npm Artifact Mirror, Authentik OIDC templates, internal OpenAI-compatible LLM security scanning, private CA truststore automation, cross-platform client bootstrap scripts, and a zero-risk local sandbox to verify your offline bundle before crossing the air gap.
+**Air-Gap Skill Marketplace** solves this end-to-end by packaging [`iflytek/skillhub`](https://github.com/iflytek/skillhub) (`v0.2.29`) together with air-gapped **Verdaccio** (npm) and **`pypiserver`** (PyPI) mirrors, a catalog-driven periodic batch delta sync (`online/skills-catalog.txt` → `sync-batch-delta.ps1` → `import-batch-delta.sh`), Authentik OIDC templates, internal OpenAI-compatible LLM security scanning, private CA truststore automation, cross-platform client bootstrap scripts, and an isolated local sandbox to verify everything before crossing the air gap.
 
 ---
 
@@ -37,23 +37,25 @@ Running AI Coding Agents (Claude Code, Cursor, Codex, OpenCode, Cline, Windsurf,
 flowchart LR
     subgraph Online["Internet Staging Machine"]
         EB["export-bundle.{ps1,sh}"]
+        SB["sync-batch-delta.ps1<br/>(skills-catalog.txt)"]
         SD["sync-deps.{ps1,sh}"]
         VS["Staging Verdaccio +<br/>Docker pip download"]
+        SB --> SD
         SD --> VS
     end
 
     subgraph Transfer["Air-Gap Transfer"]
-        OB["Offline Bundle / Deps Delta<br/>Images + npm + PyPI + SHA256"]
+        OB["Offline Bundle / Batch Delta<br/>Images + Skills + npm + PyPI + SHA256"]
     end
 
     subgraph Intranet["Air-Gapped Intranet"]
-        subgraph Stack["Docker Compose Stack"]
-            WEB["SkillHub Web"]
-            SRV["SkillHub Server<br/>(Local FS)"]
+        subgraph Stack["Docker Compose Stack (1xxxx ports)"]
+            WEB["SkillHub Web (:18088)"]
+            SRV["SkillHub Server (:18080)<br/>(Local FS, 20k files)"]
             SCN["Skill Scanner<br/>(YARA + LLM)"]
-            DB[("PostgreSQL 16<br/>+ Redis 7")]
-            VER["Offline Verdaccio<br/>(no uplinks)"]
-            PYP["Offline pypiserver<br/>(--disable-fallback)"]
+            DB[("PostgreSQL 16 (:15432)<br/>+ Redis 7 (:16379)")]
+            VER["Offline Verdaccio (:14873)<br/>(no uplinks)"]
+            PYP["Offline pypiserver (:18081)<br/>(simple-dir, no fallback)"]
             WEB --> SRV
             SRV --> DB
             SRV --> SCN
@@ -71,8 +73,9 @@ flowchart LR
     end
 
     EB --> OB
+    SB --> OB
     VS --> OB
-    OB --> Stack
+    OB -- "import-bundle / import-batch-delta" --> Stack
 ```
 
 ---
@@ -286,7 +289,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   └── adr/                              # Architecture Decision Records (0001-0003)
 ├── .github/workflows/ci.yml       # Automated syntax, Compose & desensitization CI
 ├── CHANGELOG.md                   # Release history
-├── VERSION                        # Current release version (0.2.0)
+├── VERSION                        # Current release version (0.3.0)
 └── GLOSSARY.md                    # Ubiquitous domain language
 ```
 
@@ -306,7 +309,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 
 ## Acknowledgements
 
-- Powered by [`iflytek/skillhub`](https://github.com/iflytek/skillhub) (Apache 2.0) and [`verdaccio/verdaccio`](https://github.com/verdaccio/verdaccio).
+- Powered by [`iflytek/skillhub`](https://github.com/iflytek/skillhub) (Apache 2.0), [`verdaccio/verdaccio`](https://github.com/verdaccio/verdaccio), and [`pypiserver/pypiserver`](https://github.com/pypiserver/pypiserver).
 
 ## License
 

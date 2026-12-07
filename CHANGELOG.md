@@ -5,7 +5,7 @@ All notable changes to **Air-Gap Skill Marketplace** are documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-07
 
 ### Added
 - **Periodic Batch Delta Sync (`online/skills-catalog.txt` + `online/sync-batch-delta.ps1` + `deploy/scripts/import-batch-delta.sh`)**: Unified catalog-driven incremental sync that auto-detects single Skills vs multi-Skill Suites, tracks Git/content & dependency-list watermarks, auto-discovers `requirements.txt` / `package.json`, packs ONE transfer archive (`dist/skillhub-batch-delta-*.tar.gz`), and imports idempotently into the intranet (including automatic `CREATE → UPDATE` Suite adaptation and dual-platform offline `pip --dry-run` verification).
