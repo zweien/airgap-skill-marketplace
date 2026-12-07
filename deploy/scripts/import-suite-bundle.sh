@@ -26,7 +26,7 @@ API_TOKEN="${SKILLHUB_TOKEN:-}"
 USERNAME=""
 PASSWORD=""
 CA_CERT=""
-MAX_ROUNDS=10
+MAX_ROUNDS=25
 POLL_SECONDS=2
 
 while [[ $# -gt 0 ]]; do
@@ -87,9 +87,25 @@ fi
 
 for round in $(seq 1 "${MAX_ROUNDS}"); do
   echo "==> [Round ${round}/${MAX_ROUNDS}] Previewing ${BUNDLE_ZIP}..."
-  PREVIEW_RESP="$(curl -fsS "${CURL_TLS[@]}" "${AUTH_HEADERS[@]}" \
-    -X POST "${BASE_URL}/api/v1/suite-bundles/preview" \
-    -F "file=@${BUNDLE_ZIP};type=application/zip")"
+  PREVIEW_HTTP=""
+  PREVIEW_BODY_FILE="${TMP_DIR}/preview.json"
+  for _try in 1 2 3 4; do
+    PREVIEW_HTTP="$(curl -sS -o "${PREVIEW_BODY_FILE}" -w '%{http_code}' "${CURL_TLS[@]}" "${AUTH_HEADERS[@]}" \
+      -X POST "${BASE_URL}/api/v1/suite-bundles/preview" \
+      -F "file=@${BUNDLE_ZIP};type=application/zip")"
+    if [[ "${PREVIEW_HTTP}" == "429" ]]; then
+      echo "    Rate-limited (HTTP 429) during preview; backing off 10s..."
+      sleep 10
+      continue
+    fi
+    break
+  done
+  if [[ "${PREVIEW_HTTP}" != "200" ]]; then
+    echo "ERROR: preview returned HTTP ${PREVIEW_HTTP}:" >&2
+    cat "${PREVIEW_BODY_FILE}" >&2
+    exit 1
+  fi
+  PREVIEW_RESP="$(cat "${PREVIEW_BODY_FILE}")"
 
   read -r PREVIEW_TOKEN WARNING_DIGEST REUSE_CNT CREATE_CNT SUITE_NS SUITE_SLUG < <(
     python3 -c '
@@ -148,8 +164,8 @@ print(r["data"]["operationId"])
     echo "Track operation in Web UI: ${BASE_URL}/dashboard/suites/publishing/${OP_ID}"
     exit 0
   elif [[ "${STATUS}" == "REPREVIEW_REQUIRED" ]]; then
-    echo "    Member state shifted mid-batch; pausing 4s before idempotent re-preview..."
-    sleep 4
+    echo "    Member state shifted mid-batch; pausing 6s before idempotent re-preview..."
+    sleep 6
     continue
   else
     echo "ERROR: unexpected operation status: ${STATUS}" >&2

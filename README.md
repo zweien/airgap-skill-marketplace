@@ -188,6 +188,28 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 
 ---
 
+## Periodic Batch Delta Sync (Skills + Suites + Dependencies)
+
+Instead of exporting and importing Skills one by one, track all desired GitHub Skill repositories (both single Skills and multi-Skill Suites) and local custom Skills in **`online/skills-catalog.txt`**, then sync periodically in two commands:
+
+1. **Online machine** — append new GitHub URLs to `online/skills-catalog.txt` (or pass `-Add`) and build ONE unified delta archive containing only NEW/UPDATED Skills/Suites plus any auto-discovered npm/Python dependencies:
+   ```powershell
+   # Add a new GitHub Skill repo and sync immediately
+   powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1 -Add "https://github.com/owner/my-skill.git"
+
+   # Or run periodically (weekly / monthly) against everything in online/skills-catalog.txt
+   powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1
+   ```
+   Output: `dist/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz` (+ `.sha256`).
+
+2. **Intranet Ubuntu server** — transfer that single `.tar.gz` and run ONE idempotent command (or hand it to your intranet Coding Agent with [`docs/agent-import-batch-delta.md`](./docs/agent-import-batch-delta.md)):
+   ```bash
+   ./deploy/scripts/import-batch-delta.sh /tmp/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz
+   ```
+   Automatically verifies SHA256, merges npm/PyPI wheels, publishes new single Skills (skipping already-published versions), auto-adapts existing Suites (`CREATE` → `UPDATE` with `baseVersion`), and runs offline Linux + Windows `pip --dry-run` checks.
+
+---
+
 ## Incremental Air-Gap Dependency Sync (npm + Python)
 
 Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill helper scripts like `python-docx`, `openpyxl`, `matplotlib`, `pymupdf`) are needed inside the intranet, use the **unified one-command sync**:
@@ -216,13 +238,15 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 .
 ├── online/                        # Internet-side packaging & incremental harvesting
 │   ├── export-bundle.{ps1,sh}     # Full Offline Bundle builder (7 images + npm + PyPI)
+│   ├── sync-batch-delta.ps1       # Periodic ONE-COMMAND batch delta (Skills + Suites + Deps)
+│   ├── skills-catalog.txt         # Unified catalog of tracked GitHub/local Skills & Suites
 │   ├── sync-deps.{ps1,sh}         # Unified ONE-COMMAND npm + PyPI delta sync
 │   ├── sync-npm-delta.{ps1,sh}    # Verdaccio incremental npm harvester
 │   ├── sync-pypi-delta.{ps1,sh}   # Multi-platform Docker Python wheel harvester
-│   ├── sync-github-skills.ps1     # Air-gap GitHub Skill repo tracker -> Suite Bundle ZIP
+│   ├── sync-github-skills.ps1     # Legacy Suite-only GitHub tracker
 │   ├── npm-packages.txt           # Tracked npm packages
 │   ├── pypi-packages.txt          # Tracked Python packages
-│   ├── github-skills.txt          # Tracked public GitHub Skill repos
+│   ├── github-skills.txt          # Tracked public GitHub Skill repos (legacy)
 │   └── verdaccio-staging.yaml     # Online staging Verdaccio config (with uplinks)
 ├── deploy/                        # Intranet-side Docker Compose & operations scripts
 │   ├── docker-compose.yml         # SkillHub v0.2.29 + Verdaccio + pypiserver (+ optional github-sync)
@@ -233,6 +257,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   ├── certs/README.md            # Private CA truststore guide
 │   └── scripts/
 │       ├── import-bundle.sh       # Intranet full Offline Bundle importer
+│       ├── import-batch-delta.sh  # Periodic ONE-COMMAND batch importer (Deps + Skills + Suites)
 │       ├── import-deps.sh         # Unified ONE-COMMAND npm + PyPI delta importer
 │       ├── import-npm-delta.sh    # Intranet Verdaccio storage merger
 │       ├── import-pypi-delta.sh   # Intranet pypiserver wheel importer

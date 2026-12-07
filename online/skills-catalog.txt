@@ -1,0 +1,22 @@
+# ==============================================================================
+# Unified Air-Gap Skill Catalog (for online/sync-batch-delta.ps1)
+# ==============================================================================
+# Just paste one GitHub repo URL (or local skill directory path) per line.
+# The batch sync script automatically:
+#   - Detects whether the repo is a single Skill or a multi-Skill Suite
+#   - Tracks upstream commit SHAs so only NEW or UPDATED skills are packed
+#   - Auto-discovers requirements.txt / package.json and harvests delta wheels/tarballs
+#   - Produces ONE transfer archive: dist/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz
+#
+# Format (only the first field is required; optional fields are pipe-separated):
+#   source_url_or_path [| branch] [| subpath] [| namespace] [| slug] [| entry_skill]
+#
+# Examples:
+#   https://github.com/owner/simple-skill.git
+#   https://github.com/owner/big-repo.git | main | skills/my-skill
+#   https://github.com/owner/skill-suite.git | main | skills | global | my-suite | entry-name
+#   skills/seed/internal-helper
+# ==============================================================================
+
+https://github.com/duyunzhoudyz/dyz-gongwen-skills.git | main | skills | global | dyz-gongwen-skills | gongwen
+https://github.com/hugohe3/ppt-master.git | main | skills/ppt-master | global | ppt-master
