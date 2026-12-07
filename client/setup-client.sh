@@ -104,6 +104,21 @@ npm install -g "@astron-team/skillhub@${CLI_VERSION}" \
   --no-audit \
   --no-fund
 
+# Raise hardcoded 500-file ZIP extraction limit in @astron-team/skillhub CLI so icon-rich skills (e.g. ppt-master) install cleanly
+CLI_ENTRY_JS="$(npm root -g)/@astron-team/skillhub/dist/index.js"
+if [[ -f "${CLI_ENTRY_JS}" ]]; then
+  node -e '
+    const fs = require("fs");
+    const p = process.argv[1];
+    const src = fs.readFileSync(p, "utf8");
+    const m = src.match(/var MAX_ZIP_ENTRIES = (\d+);/);
+    if (m && Number(m[1]) < 20000) {
+      fs.writeFileSync(p, src.replace(/var MAX_ZIP_ENTRIES = \d+;/, "var MAX_ZIP_ENTRIES = 20000;"), "utf8");
+      console.log(`==> Raised @astron-team/skillhub CLI MAX_ZIP_ENTRIES from ${m[1]} to 20000.`);
+    }
+  ' "${CLI_ENTRY_JS}" || echo "WARNING: could not patch CLI MAX_ZIP_ENTRIES in ${CLI_ENTRY_JS}" >&2
+fi
+
 echo "==> Ensuring universal skills directory ~/.agents/skills exists..."
 mkdir -p "${HOME}/.agents/skills" "${HOME}/.skillhub"
 

@@ -76,6 +76,22 @@ Write-Host "==> Installing @astron-team/skillhub@$CliVersion from $NpmRegistry..
   --no-fund
 if ($LASTEXITCODE -ne 0) { throw "npm install failed with exit code $LASTEXITCODE" }
 
+# Raise hardcoded 500-file ZIP extraction limit in @astron-team/skillhub CLI so icon-rich skills (e.g. ppt-master) install cleanly
+try {
+  $GlobalNpmRoot = (& npm.cmd root -g).Trim()
+  $CliEntryJs = Join-Path $GlobalNpmRoot "@astron-team\skillhub\dist\index.js"
+  if (Test-Path $CliEntryJs) {
+    $CliSrc = [System.IO.File]::ReadAllText($CliEntryJs, [System.Text.Encoding]::UTF8)
+    if ($CliSrc -match 'var MAX_ZIP_ENTRIES = (\d+);' -and ([int]$Matches[1] -lt 20000)) {
+      $CliSrc = [regex]::Replace($CliSrc, 'var MAX_ZIP_ENTRIES = \d+;', 'var MAX_ZIP_ENTRIES = 20000;')
+      [System.IO.File]::WriteAllText($CliEntryJs, $CliSrc, (New-Object System.Text.UTF8Encoding($false)))
+      Write-Host "==> Raised @astron-team/skillhub CLI MAX_ZIP_ENTRIES from $($Matches[1]) to 20000."
+    }
+  }
+} catch {
+  Write-Warning "Could not patch CLI MAX_ZIP_ENTRIES (large >500-file skills may require Web ZIP download): $_"
+}
+
 $SkillsDir = Join-Path $HOME ".agents\skills"
 $SkillHubDir = Join-Path $HOME ".skillhub"
 Write-Host "==> Ensuring universal skills directory $SkillsDir exists..."

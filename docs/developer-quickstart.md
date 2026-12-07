@@ -96,5 +96,6 @@ pip install -r ~/.agents/skills/ppt-master/requirements.txt
 
 - **Windows 10 报 `running scripts is disabled on this system`**：执行 `skillhub.cmd` / `npm.cmd`，不要直接敲 `skillhub` / `npm`；运行 `.ps1` 脚本时统一加 `powershell -ExecutionPolicy Bypass -File ...`。
 - **Windows 10 执行 `skillhub login` / `list` / `whoami` 报 `Error: unexpected failure`**：常见原因是 `~/.skillhub/config.json` 含 UTF-8 BOM（旧版 PowerShell `Set-Content -Encoding UTF8` 写入所致）。重新运行最新版 `client/setup-client.ps1` 或在 PowerShell 中以无 BOM UTF-8 重写该文件即可恢复。
+- **安装大型 Skill（如 `ppt-master`）时 `skillhub install` 报 `Error: unexpected failure`**：上游 `@astron-team/skillhub` CLI 硬编码了 `MAX_ZIP_ENTRIES = 500` 解压上限。重新运行最新版 `client/setup-client.ps1` / `setup-client.sh` 即可自动将本机 CLI 上限放宽到 `20000`（或从 Web 页直接下载 ZIP 解压）。
 - **Coding Agent 没识别到刚装的 Skill**：确认 `~/.agents/skills/<slug>/SKILL.md` 存在，然后重启或新开一次 Agent 会话。
 - **HTTPS 报证书不可信**：重新运行第 1 步脚本并带上私有 CA 证书路径（`-CaCert` / `--ca-cert`），Ubuntu 用户需把 `export NODE_EXTRA_CA_CERTS=...` 写入 `~/.bashrc` 并 `source ~/.bashrc`。

@@ -116,10 +116,10 @@ Consult this file **only** when a completion criterion in [`docs/agent-deploy-ru
 
 ---
 
-## 8. Windows 10 `skillhub login` / `list` / `whoami` returns `Error: unexpected failure`
+## 8. Client `skillhub` CLI returns `Error: unexpected failure`
 
-- **Cause**: PowerShell 5.1 `Set-Content -Encoding UTF8` writes a UTF-8 BOM (`0xEF 0xBB 0xBF`) into `%USERPROFILE%\.skillhub\config.json`, which causes the Node-based `skillhub` CLI JSON parser to crash.
-- **Fix**: Re-run the latest `client/setup-client.ps1` (which writes BOM-free UTF-8 and strips existing BOMs), or rewrite `%USERPROFILE%\.skillhub\config.json` without BOM via `[System.IO.File]::WriteAllText(..., New-Object System.Text.UTF8Encoding($false))`.
+- **On `login` / `list` / `whoami` (Windows 10)**: PowerShell 5.1 `Set-Content -Encoding UTF8` writes a UTF-8 BOM (`0xEF 0xBB 0xBF`) into `%USERPROFILE%\.skillhub\config.json`, crashing the Node JSON parser. Re-run the latest `client/setup-client.ps1` (which writes BOM-free UTF-8 and strips existing BOMs).
+- **On `skillhub install` of large (>500-file) Skills (e.g. `ppt-master`)**: Upstream `@astron-team/skillhub` CLI hardcodes `var MAX_ZIP_ENTRIES = 500;` in `dist/index.js` and masks the thrown error as `Error: unexpected failure`. Re-run the latest `client/setup-client.ps1` / `setup-client.sh`, which automatically raises `MAX_ZIP_ENTRIES` to `20000` (matching the server limit).
 
 ---
 
