@@ -23,8 +23,8 @@ set -euo pipefail
 BASE_URL="${SKILLHUB_REGISTRY:-http://127.0.0.1:18080}"
 BUNDLE_ZIP=""
 API_TOKEN="${SKILLHUB_TOKEN:-}"
-USERNAME=""
-PASSWORD=""
+USERNAME="${SKILLHUB_ADMIN_USERNAME:-}"
+PASSWORD="${SKILLHUB_ADMIN_PASSWORD:-}"
 CA_CERT=""
 MAX_ROUNDS=25
 POLL_SECONDS=2
@@ -38,6 +38,7 @@ while [[ $# -gt 0 ]]; do
     --password) PASSWORD="$2"; shift 2 ;;
     --ca-cert) CA_CERT="$2"; shift 2 ;;
     --max-rounds) MAX_ROUNDS="$2"; shift 2 ;;
+    --poll-seconds) POLL_SECONDS="$2"; shift 2 ;;
     -h|--help) sed -n '3,22p' "$0"; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; exit 1 ;;
   esac
@@ -72,14 +73,18 @@ if [[ -n "${API_TOKEN}" ]]; then
   AUTH_HEADERS=(-H "Authorization: Bearer ${API_TOKEN}")
 else
   echo "==> Signing in to ${BASE_URL} as ${USERNAME}..."
-  curl -fsS "${CURL_TLS[@]}" -c "${COOKIE_JAR}" -b "${COOKIE_JAR}" "${BASE_URL}/api/v1/auth/methods" >/dev/null
+  curl -fsS "${CURL_TLS[@]}" -c "${COOKIE_JAR}" -b "${COOKIE_JAR}" "${BASE_URL}/api/v1/auth/providers" >/dev/null 2>&1 \
+    || curl -fsS "${CURL_TLS[@]}" -c "${COOKIE_JAR}" -b "${COOKIE_JAR}" "${BASE_URL}/api/v1/auth/methods" >/dev/null
   XSRF="$(awk '$6 == "XSRF-TOKEN" { val=$7 } END { print val }' "${COOKIE_JAR}")"
-  LOGIN_BODY="$(python3 -c 'import json,sys; print(json.dumps({"username":sys.argv[1],"password":sys.argv[2]}))' "${USERNAME}" "${PASSWORD}")"
+  LOGIN_FILE="${TMP_DIR}/login.json"
+  python3 -c 'import json,os,pathlib,sys; pathlib.Path(sys.argv[1]).write_text(json.dumps({"username":sys.argv[2],"password":os.environ[" _SH_PW".strip()]}), encoding="utf-8")' "${LOGIN_FILE}" "${USERNAME}" 2>/dev/null \
+    || _SH_PW="${PASSWORD}" python3 -c 'import json,os,pathlib,sys; pathlib.Path(sys.argv[1]).write_text(json.dumps({"username":sys.argv[2],"password":os.environ["_SH_PW"]}), encoding="utf-8")' "${LOGIN_FILE}" "${USERNAME}"
   LOGIN_RESP="$(curl -fsS "${CURL_TLS[@]}" -c "${COOKIE_JAR}" -b "${COOKIE_JAR}" \
     -X POST "${BASE_URL}/api/v1/auth/local/login" \
     -H "Content-Type: application/json" \
     -H "X-XSRF-TOKEN: ${XSRF}" \
-    -d "${LOGIN_BODY}")"
+    --data-binary "@${LOGIN_FILE}")"
+  rm -f "${LOGIN_FILE}"
   python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("code")==0, d' "${LOGIN_RESP}"
   XSRF="$(awk '$6 == "XSRF-TOKEN" { val=$7 } END { print val }' "${COOKIE_JAR}")"
   AUTH_HEADERS=(-c "${COOKIE_JAR}" -b "${COOKIE_JAR}" -H "X-XSRF-TOKEN: ${XSRF}")
@@ -107,7 +112,7 @@ for round in $(seq 1 "${MAX_ROUNDS}"); do
   fi
   PREVIEW_RESP="$(cat "${PREVIEW_BODY_FILE}")"
 
-  read -r PREVIEW_TOKEN WARNING_DIGEST REUSE_CNT CREATE_CNT SUITE_NS SUITE_SLUG < <(
+  IFS=$'\t' read -r PREVIEW_TOKEN WARNING_DIGEST REUSE_CNT CREATE_CNT SUITE_NS SUITE_SLUG < <(
     python3 -c '
 import json, sys
 r = json.loads(sys.argv[1])
@@ -119,20 +124,39 @@ members = d.get("members") or []
 reuse = sum(1 for m in members if m.get("publishAction") in ("REUSE_VERSION", "REFERENCE"))
 create = sum(1 for m in members if m.get("publishAction") not in ("REUSE_VERSION", "REFERENCE"))
 ns = (d.get("target") or {}).get("namespace") or d.get("namespace") or "global"
-slug = (d.get("target") or {}).get("slug") or d.get("slug") or ""
-print(d["previewToken"], d.get("warningDigest") or "", reuse, create, ns, slug)
+slug = (d.get("target") or {}).get("slug") or d.get("slug") or "-"
+wd = d.get("warningDigest") or "-"
+print(f"{d[\"previewToken\"]}\t{wd}\t{reuse}\t{create}\t{ns}\t{slug}")
 ' "${PREVIEW_RESP}"
   )
+  [[ "${WARNING_DIGEST}" == "-" ]] && WARNING_DIGEST=""
+  [[ "${SUITE_SLUG}" == "-" ]] && SUITE_SLUG=""
 
   echo "    Preview OK: reuse/ref=${REUSE_CNT}, create/update=${CREATE_CNT}"
 
   IDEM_KEY="$(python3 -c 'import uuid; print(uuid.uuid4())')"
   CONFIRM_BODY="$(python3 -c 'import json,sys; print(json.dumps({"warningDigest":sys.argv[1]}))' "${WARNING_DIGEST}")"
-  CONFIRM_RESP="$(curl -fsS "${CURL_TLS[@]}" "${AUTH_HEADERS[@]}" \
-    -X POST "${BASE_URL}/api/v1/suite-bundles/previews/${PREVIEW_TOKEN}/confirm" \
-    -H "Content-Type: application/json" \
-    -H "Idempotency-Key: ${IDEM_KEY}" \
-    -d "${CONFIRM_BODY}")"
+  CONFIRM_BODY_FILE="${TMP_DIR}/confirm.json"
+  CONFIRM_HTTP=""
+  for _try in 1 2 3 4; do
+    CONFIRM_HTTP="$(curl -sS -o "${CONFIRM_BODY_FILE}" -w '%{http_code}' "${CURL_TLS[@]}" "${AUTH_HEADERS[@]}" \
+      -X POST "${BASE_URL}/api/v1/suite-bundles/previews/${PREVIEW_TOKEN}/confirm" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: ${IDEM_KEY}" \
+      -d "${CONFIRM_BODY}")"
+    if [[ "${CONFIRM_HTTP}" == "429" ]]; then
+      echo "    Rate-limited (HTTP 429) during confirm; backing off 10s..."
+      sleep 10
+      continue
+    fi
+    break
+  done
+  if [[ "${CONFIRM_HTTP}" != "200" ]]; then
+    echo "ERROR: confirm returned HTTP ${CONFIRM_HTTP}:" >&2
+    cat "${CONFIRM_BODY_FILE}" >&2
+    exit 1
+  fi
+  CONFIRM_RESP="$(cat "${CONFIRM_BODY_FILE}")"
 
   OP_ID="$(python3 -c '
 import json, sys

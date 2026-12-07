@@ -95,8 +95,6 @@ PREV_MARKER_EXISTS=false
 if [[ -f "${MARKER_FILE}" ]]; then
   PREV_MARKER_EXISTS=true
 fi
-RUN_MARKER="${TMP_WORK}/run.marker"
-touch "${RUN_MARKER}"
 
 echo "==> Starting staging Verdaccio on http://127.0.0.1:${STAGING_PORT}..."
 # Verdaccio container runs as uid 10001 by default; ensure staging dir is writable.

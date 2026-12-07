@@ -126,7 +126,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action
 # Run automated health + offline npm mirror smoke checks
 powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action smoke
 
-# Open http://localhost:8088 (bootstrap admin: admin / ChangeMe!2026)
+# Open http://localhost:18088 (bootstrap admin: admin / ChangeMe!2026)
 # When done, remove test containers and temporary volumes:
 powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action clean
 ```
@@ -289,7 +289,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   └── adr/                              # Architecture Decision Records (0001-0003)
 ├── .github/workflows/ci.yml       # Automated syntax, Compose & desensitization CI
 ├── CHANGELOG.md                   # Release history
-├── VERSION                        # Current release version (0.3.0)
+├── VERSION                        # Current release version (0.3.1)
 └── GLOSSARY.md                    # Ubiquitous domain language
 ```
 

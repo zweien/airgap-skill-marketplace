@@ -147,7 +147,8 @@ try {
     }
 
     $ListFile = Join-Path $TmpWork "changed-dirs.txt"
-    $ChangedDirs | Sort-Object | Set-Content -Encoding ASCII $ListFile
+    $SortedDirs = @($ChangedDirs | Sort-Object)
+    [System.IO.File]::WriteAllText($ListFile, ($SortedDirs -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "==> Exporting DELTA archive ($($ChangedDirs.Count) package directories) to $Output ..."
     & tar -czf $Output -C $StagingDir -T $ListFile
   }

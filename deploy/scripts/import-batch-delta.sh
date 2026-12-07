@@ -82,7 +82,7 @@ read_env_val() {
   local fallback="${2:-}"
   if [[ -f "${ENV_FILE}" ]]; then
     local val
-    val="$(grep -E "^${key}=" "${ENV_FILE}" | tail -n1 | cut -d= -f2- | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true)"
+    val="$(tr -d '\r' < "${ENV_FILE}" | grep -E "^${key}=" | tail -n1 | cut -d= -f2- | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true)"
     if [[ -n "${val}" ]]; then
       printf '%s' "${val}"
       return 0
@@ -344,17 +344,14 @@ SUITES_FAILED=0
 if [[ "${SUITE_COUNT}" -gt 0 ]]; then
   echo ""
   echo "==> [3/4] Importing ${SUITE_COUNT} Suite Bundle(s) to ${BASE_URL}..."
-  SUITE_AUTH_ARGS=()
-  if [[ -n "${API_TOKEN}" ]]; then
-    SUITE_AUTH_ARGS=(--token "${API_TOKEN}")
-  else
+  EFF_USER=""
+  EFF_PASS=""
+  if [[ -z "${API_TOKEN}" ]]; then
     EFF_USER="${USERNAME:-$(read_env_val BOOTSTRAP_ADMIN_USERNAME admin)}"
     EFF_PASS="${PASSWORD:-$(read_env_val BOOTSTRAP_ADMIN_PASSWORD "")}"
     if [[ -z "${EFF_PASS}" ]]; then
       echo "ERROR: Suite import requires --token/SKILLHUB_TOKEN or BOOTSTRAP_ADMIN_PASSWORD in deploy/.env." >&2
       SUITES_FAILED=1
-    else
-      SUITE_AUTH_ARGS=(--username "${EFF_USER}" --password "${EFF_PASS}")
     fi
   fi
   SUITE_TLS_ARGS=()
@@ -426,9 +423,16 @@ PY
       fi
 
       echo "  --> Importing Suite ${s_ns}/${s_slug}@${s_ver} (${s_file})..."
-      if "${SCRIPTS_DIR}/import-suite-bundle.sh" --url "${BASE_URL}" --bundle "${EFFECTIVE_BUNDLE}" "${SUITE_AUTH_ARGS[@]}" "${SUITE_TLS_ARGS[@]}"; then
+      SUITE_LOG="${WORK_DIR}/suite-${s_slug}.log"
+      if SKILLHUB_TOKEN="${API_TOKEN}" \
+         SKILLHUB_ADMIN_USERNAME="${EFF_USER}" \
+         SKILLHUB_ADMIN_PASSWORD="${EFF_PASS}" \
+         "${SCRIPTS_DIR}/import-suite-bundle.sh" --url "${BASE_URL}" --bundle "${EFFECTIVE_BUNDLE}" "${SUITE_TLS_ARGS[@]}" 2>&1 | tee "${SUITE_LOG}"; then
         echo "  [OK]   Suite ${s_ns}/${s_slug}@${s_ver}"
       else
+        if grep -q "Target Suite coordinate already exists" "${SUITE_LOG}" 2>/dev/null; then
+          echo "  [HINT] An unpublished draft for ${s_ns}/${s_slug} likely exists. Approve/publish or discard it at ${BASE_URL}/dashboard/suites/${s_ns}/${s_slug} and re-run." >&2
+        fi
         echo "  [FAIL] Suite ${s_ns}/${s_slug}@${s_ver}" >&2
         SUITES_FAILED=$((SUITES_FAILED + 1))
       fi

@@ -115,7 +115,7 @@ function Read-SkillFrontmatterInfo {
 }
 
 function Pack-SingleSkillZip {
-  param([string]$SourceDir, [string]$OutZip)
+  param([string]$SourceDir, [string]$OutZip, [string]$OverrideVersion = "")
   $resolvedSrc = (Resolve-Path $SourceDir).Path.TrimEnd('\', '/')
   if (Test-Path $OutZip) { Remove-Item -Force $OutZip }
   $zip = [System.IO.Compression.ZipFile]::Open($OutZip, [System.IO.Compression.ZipArchiveMode]::Create)
@@ -123,8 +123,31 @@ function Pack-SingleSkillZip {
     $files = Get-ChildItem -Path $resolvedSrc -Recurse -File
     foreach ($f in $files) {
       $rel = $f.FullName.Substring($resolvedSrc.Length + 1).Replace('\', '/')
-      # Skip VCS / OS junk files
-      if ($rel -match '(^|/)\.git(/|$)' -or $rel -match '(^|/)__pycache__(/|$)' -or $rel -match '(^|/)\.DS_Store$') {
+      # Skip VCS / OS / installer junk files
+      if ($rel -match '(^|/)\.git(/|$)' -or $rel -match '(^|/)\.skillhub(/|$)' -or $rel -match '(^|/)__pycache__(/|$)' -or $rel -match '(^|/)\.DS_Store$') {
+        continue
+      }
+      if (-not [string]::IsNullOrWhiteSpace($OverrideVersion) -and $rel -eq "SKILL.md") {
+        $rawMd = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8) -replace "`r`n", "`n"
+        if ($rawMd -match '(?s)^(---\n)(.*?)(\n---\n.*)$') {
+          $fmHead = $Matches[1]
+          $fmBody = $Matches[2]
+          $fmTail = $Matches[3]
+          if ($fmBody -match '(?m)^(\s*version:\s*)(["'']?)[^"'':\r\n#]+(["'']?)\s*$') {
+            $fmBody = [regex]::Replace($fmBody, '(?m)^(\s*version:\s*)(["'']?)[^"'':\r\n#]+(["'']?)\s*$', "`${1}`"$OverrideVersion`"")
+          } else {
+            $fmBody = $fmBody + "`nversion: `"$OverrideVersion`""
+          }
+          $rawMd = $fmHead + $fmBody + $fmTail
+        }
+        $entry = $zip.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
+        $stream = $entry.Open()
+        try {
+          $bytes = $Utf8NoBom.GetBytes($rawMd)
+          $stream.Write($bytes, 0, $bytes.Length)
+        } finally {
+          $stream.Dispose()
+        }
         continue
       }
       [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
@@ -213,7 +236,7 @@ function Collect-SkillDependencies {
     # Scan requirements.txt (top-level inside skill folder)
     $reqFile = Join-Path $dir "requirements.txt"
     if (Test-Path $reqFile) {
-      foreach ($rawLine in Get-Content -Path $reqFile) {
+      foreach ($rawLine in Get-Content -Encoding UTF8 -Path $reqFile) {
         $line = ($rawLine -split '#', 2)[0].Trim()
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         if ($line -match '^-' -or $line -match '^(git\+|https?://)') { continue }
@@ -225,7 +248,7 @@ function Collect-SkillDependencies {
     $pkgFile = Join-Path $dir "package.json"
     if (Test-Path $pkgFile) {
       try {
-        $pkgObj = Get-Content -Raw -Path $pkgFile | ConvertFrom-Json
+        $pkgObj = Get-Content -Encoding UTF8 -Raw -Path $pkgFile | ConvertFrom-Json
         if ($pkgObj.PSObject.Properties.Name -contains "dependencies" -and $null -ne $pkgObj.dependencies) {
           foreach ($prop in $pkgObj.dependencies.PSObject.Properties) {
             $ver = [string]$prop.Value
@@ -245,7 +268,7 @@ function Collect-SkillDependencies {
 function Merge-PypiPackages {
   param([string]$ListPath, [string]$SourceLabel, [string[]]$Specs)
   if ($Specs.Count -eq 0) { return 0 }
-  $existingNames = New-Object 'System.Collections.Generic.HashSet[string]'
+  $existingSpecs = @{}
   $existingText = ""
   if (Test-Path $ListPath) {
     $existingText = [System.IO.File]::ReadAllText($ListPath, [System.Text.Encoding]::UTF8)
@@ -253,14 +276,26 @@ function Merge-PypiPackages {
       $clean = ($line -split '#', 2)[0].Trim()
       if ([string]::IsNullOrWhiteSpace($clean)) { continue }
       $norm = Normalize-Pep503Name $clean
-      if (-not [string]::IsNullOrWhiteSpace($norm)) { [void]$existingNames.Add($norm) }
+      if (-not [string]::IsNullOrWhiteSpace($norm)) {
+        $hasConstraint = ($clean -match '[<>=!~]')
+        if (-not $existingSpecs.ContainsKey($norm) -or $hasConstraint) {
+          $existingSpecs[$norm] = $hasConstraint
+        }
+      }
     }
   }
 
   $toAdd = New-Object System.Collections.Generic.List[string]
   foreach ($spec in $Specs) {
     $norm = Normalize-Pep503Name $spec
-    if (-not [string]::IsNullOrWhiteSpace($norm) -and $existingNames.Add($norm)) {
+    if ([string]::IsNullOrWhiteSpace($norm)) { continue }
+    $specHasConstraint = ($spec -match '[<>=!~]')
+    if (-not $existingSpecs.ContainsKey($norm)) {
+      $existingSpecs[$norm] = $specHasConstraint
+      $toAdd.Add($spec)
+    } elseif (-not $existingSpecs[$norm] -and $specHasConstraint) {
+      # Existing list only had bare package name; append constrained requirement so pip resolves newer minimum
+      $existingSpecs[$norm] = $true
       $toAdd.Add($spec)
     }
   }
@@ -349,7 +384,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 # Load existing watermark state
 $State = @{}
 if (Test-Path $StateFile) {
-  $stateObj = Get-Content -Raw -Path $StateFile | ConvertFrom-Json
+  $stateObj = Get-Content -Encoding UTF8 -Raw -Path $StateFile | ConvertFrom-Json
   if ($null -ne $stateObj) {
     foreach ($p in $stateObj.PSObject.Properties) {
       $State[$p.Name] = $p.Value
@@ -361,7 +396,7 @@ foreach ($k in $State.Keys) { $NextState[$k] = $State[$k] }
 
 # Parse catalog entries
 $Entries = New-Object System.Collections.Generic.List[hashtable]
-foreach ($rawLine in Get-Content -Path $CatalogFile) {
+foreach ($rawLine in Get-Content -Encoding UTF8 -Path $CatalogFile) {
   $clean = ($rawLine -split '#', 2)[0].Trim()
   if ([string]::IsNullOrWhiteSpace($clean)) { continue }
   $parts = @($clean -split '\|' | ForEach-Object { $_.Trim() })
@@ -471,7 +506,8 @@ try {
     $layout = Discover-SkillLayout -BaseDir $localBase -ExplicitSubpath $item.Subpath
     $kind = $layout.Kind
     $resolvedSlug = $item.Slug
-    $skillVersion = "1.0.$DateTag"
+    $skillVersion = "1.0.${DateTag}-g${shortSha}"
+    $overrideSkillVer = ""
 
     if ($kind -eq "skill") {
       $fm = Read-SkillFrontmatterInfo -SkillMdPath (Join-Path $layout.Path "SKILL.md")
@@ -480,6 +516,8 @@ try {
       }
       if (-not [string]::IsNullOrWhiteSpace($fm.Version)) {
         $skillVersion = $fm.Version
+      } else {
+        $overrideSkillVer = $skillVersion
       }
     } else {
       if ([string]::IsNullOrWhiteSpace($resolvedSlug)) {
@@ -489,7 +527,14 @@ try {
 
     $stateKey = "$($item.Namespace)/${resolvedSlug}"
     $prevSha = if ($State.ContainsKey($stateKey)) { [string]$State[$stateKey].sha } else { "" }
+    $prevVer = if ($State.ContainsKey($stateKey)) { [string]$State[$stateKey].version } else { "" }
     $statusTag = if ([string]::IsNullOrWhiteSpace($prevSha)) { "NEW" } elseif ($prevSha -ne $currentSha) { "UPDATED" } else { "UNCHANGED" }
+
+    # Prevent silent intranet [SKIP] when upstream commits change without bumping SKILL.md version
+    if ($kind -eq "skill" -and $statusTag -eq "UPDATED" -and $prevVer -eq $skillVersion) {
+      $skillVersion = "${skillVersion}-g${shortSha}"
+      $overrideSkillVer = $skillVersion
+    }
 
     if ($MarkCurrentSynced) {
       Write-Host "    [MARK] ${stateKey} ($kind, $shortSha, v$skillVersion) recorded as synced."
@@ -536,7 +581,7 @@ try {
       $zipRel = "skills/$zipName"
       $zipFull = Join-Path $TmpBatch ($zipRel -replace '/', '\')
       Write-Host "    Packing single Skill ZIP -> $zipRel ..."
-      Pack-SingleSkillZip -SourceDir $layout.Path -OutZip $zipFull
+      Pack-SingleSkillZip -SourceDir $layout.Path -OutZip $zipFull -OverrideVersion $overrideSkillVer
       $fileCount = (Get-ChildItem -Path $layout.Path -Recurse -File | Where-Object { $_.FullName -notmatch '\\\.git\\' }).Count
       $zipSha = (Get-FileHash -Algorithm SHA256 -Path $zipFull).Hash.ToLowerInvariant()
       $ManifestSkills.Add(@{

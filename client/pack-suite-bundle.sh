@@ -6,7 +6,7 @@ set -euo pipefail
 #
 # Usage:
 #   ./client/pack-suite-bundle.sh \
-#     --skills-dir /path/to/plugin/skills \
+#     --skills-dir /path/to/my-suite/skills \
 #     --slug engineering-skills \
 #     [--namespace global] \
 #     [--version 1.0.0] \
@@ -14,6 +14,8 @@ set -euo pipefail
 #     [--display-name "Engineering Skills"] \
 #     [--summary "Curated engineering workflow skills"] \
 #     [--visibility PUBLIC] \
+#     [--mode CREATE|UPDATE] \
+#     [--base-version 1.0.0] \
 #     [--output dist/engineering-skills-suite-bundle-1.0.0.zip]
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -44,7 +46,7 @@ while [[ $# -gt 0 ]]; do
     --mode) MODE="$2"; shift 2 ;;
     --base-version) BASE_VERSION="$2"; shift 2 ;;
     --output) OUTPUT="$2"; shift 2 ;;
-    -h|--help) sed -n '3,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '4,19p' "$0"; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; exit 1 ;;
   esac
 done
@@ -53,6 +55,20 @@ if [[ -z "${SKILLS_DIR}" || -z "${SLUG}" ]]; then
   echo "ERROR: --skills-dir and --slug are required." >&2
   exit 1
 fi
+case "${VISIBILITY}" in
+  PUBLIC|NAMESPACE_ONLY|PRIVATE) ;;
+  *) echo "ERROR: --visibility must be PUBLIC, NAMESPACE_ONLY, or PRIVATE (got '${VISIBILITY}')." >&2; exit 1 ;;
+esac
+case "${MODE}" in
+  CREATE) ;;
+  UPDATE)
+    if [[ -z "${BASE_VERSION}" ]]; then
+      echo "ERROR: --base-version is required when --mode is UPDATE." >&2
+      exit 1
+    fi
+    ;;
+  *) echo "ERROR: --mode must be CREATE or UPDATE (got '${MODE}')." >&2; exit 1 ;;
+esac
 if ! command -v zip >/dev/null 2>&1; then
   echo "ERROR: 'zip' command not found in PATH." >&2
   exit 1
@@ -101,13 +117,15 @@ trap 'rm -rf "${TMP_STAGE}"' EXIT
 mkdir -p "${TMP_STAGE}/skills"
 for m in "${MEMBERS[@]}"; do
   cp -R "${SKILLS_DIR}/${m}" "${TMP_STAGE}/skills/${m}"
-  rm -rf "${TMP_STAGE}/skills/${m}/.skillhub"
+  find "${TMP_STAGE}/skills/${m}" -name '.skillhub' -exec rm -rf {} +
 done
 
 yaml_quote() {
   local v="$1"
   v="${v//\\/\\\\}"
   v="${v//\"/\\\"}"
+  v="${v//$'\r'/}"
+  v="${v//$'\n'/\\n}"
   printf '"%s"' "${v}"
 }
 

@@ -205,9 +205,9 @@ set -a && source deploy/.env && set +a
    - Open `<SKILLHUB_PUBLIC_BASE_URL>` (confirm fast load with zero hung external CDN requests).
    - Sign in via **Authentik SSO** (if configured) and publish any imported Suite drafts under `/dashboard/suites`.
    - *(Optional PoC Security Scan test)* Publish `skills/poc-test/poc-benign-hello` (should pass) and `skills/poc-test/poc-malicious-canary` (should be flagged/blocked; delete afterward).
-3. Offer to schedule a daily automated backup via `crontab`:
+3. Offer to schedule a daily automated backup via `crontab` (add `--include-mirrors` if you also want offline Verdaccio/PyPI directories snapshotted alongside PostgreSQL & `skillhub_storage`):
    ```bash
-   # Daily 02:30 UTC backup with 14-day retention
+   # Daily 02:30 UTC backup with 14-day retention (append --include-mirrors to include npm/PyPI mirrors)
    30 2 * * * /opt/airgap-skill-marketplace/deploy/scripts/backup.sh >> /var/log/skillhub-backup.log 2>&1
    ```
 4. Print a clean handoff summary containing:

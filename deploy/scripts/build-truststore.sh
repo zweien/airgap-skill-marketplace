@@ -11,8 +11,8 @@ CERTS_DIR="${DEPLOY_DIR}/certs"
 CA_FILE="${CERTS_DIR}/internal-ca.crt"
 
 if [[ -f "${DEPLOY_DIR}/.env" ]]; then
-  # shellcheck disable=SC1091
-  set -a && source "${DEPLOY_DIR}/.env" && set +a
+  # shellcheck disable=SC1090
+  set -a && source <(tr -d '\r' < "${DEPLOY_DIR}/.env") && set +a
 fi
 
 SKILLHUB_VERSION="${SKILLHUB_VERSION:-v0.2.29}"

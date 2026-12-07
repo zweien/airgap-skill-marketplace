@@ -47,14 +47,14 @@ require_cmd tar
 
 mkdir -p "${OUT_DIR}"
 
-echo "==> [1/4] Pulling Docker images (platform=${IMAGE_PLATFORM})..."
+echo "==> [1/5] Pulling Docker images (platform=${IMAGE_PLATFORM})..."
 for img in "${IMAGES[@]}"; do
   echo "    docker pull --platform ${IMAGE_PLATFORM} ${img}"
   docker pull --platform "${IMAGE_PLATFORM}" "${img}"
 done
 
 IMAGES_TAR="${OUT_DIR}/docker-images-${SKILLHUB_VERSION}.tar.gz"
-echo "==> [2/4] Saving Docker images to ${IMAGES_TAR}..."
+echo "==> [2/5] Saving Docker images to ${IMAGES_TAR}..."
 docker save "${IMAGES[@]}" | gzip -1 > "${IMAGES_TAR}"
 
 echo "==> [3/5] Harvesting initial npm packages into Verdaccio staging storage..."
@@ -64,10 +64,22 @@ echo "==> [4/5] Harvesting initial Python wheels into PyPI staging storage..."
 "${ROOT_DIR}/online/sync-pypi-delta.sh" --full --output "${OUT_DIR}/pypi-packages-full.tar.gz"
 
 echo "==> [5/5] Copying repo deploy/client/skills assets and writing manifest..."
-tar -czf "${OUT_DIR}/skill-marketplace-files.tar.gz" \
+tar \
+  --exclude='deploy/.env' \
+  --exclude='deploy/oidc.env' \
+  --exclude='deploy/*.bak*' \
+  --exclude='deploy/scripts/*.bak*' \
+  --exclude='deploy/certs/*.crt' \
+  --exclude='deploy/certs/*.pem' \
+  --exclude='deploy/certs/cacerts' \
+  --exclude='deploy/verdaccio/storage/*' \
+  --exclude='deploy/pypi/packages/*' \
+  -czf "${OUT_DIR}/skill-marketplace-files.tar.gz" \
   -C "${ROOT_DIR}" \
   README.md \
   README.zh-CN.md \
+  CHANGELOG.md \
+  VERSION \
   LICENSE \
   GLOSSARY.md \
   docs \

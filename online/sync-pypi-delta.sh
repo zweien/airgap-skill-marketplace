@@ -17,8 +17,8 @@ MARKER_FILE="${STATE_DIR}/last-pypi-sync.marker"
 PKG_LIST_FILE="${ROOT_DIR}/online/pypi-packages.txt"
 PYTHON_IMAGE="${PYTHON_HARVEST_IMAGE:-python:3.12-slim}"
 PIP_INDEX_URL="${PIP_INDEX_URL:-}"
-PYTHON_VERSIONS=(${PYPI_PYTHON_VERSIONS:-3.12 3.13})
-PLATFORMS=(${PYPI_PLATFORMS:-win_amd64 manylinux2014_x86_64})
+read -r -a PYTHON_VERSIONS <<< "${PYPI_PYTHON_VERSIONS:-3.12 3.13}"
+read -r -a PLATFORMS <<< "${PYPI_PLATFORMS:-win_amd64 manylinux2014_x86_64}"
 
 FULL_MODE=false
 OUTPUT_PATH=""
@@ -109,7 +109,7 @@ else
   CHANGED_LIST="${TMP_WORK}/changed-wheels.txt"
   (
     cd "${STAGING_DIR}"
-    find . -maxdepth 1 -type f -newer "${MARKER_FILE}" -printf '%f\n' | sort > "${CHANGED_LIST}"
+    find . -maxdepth 1 -type f -newer "${MARKER_FILE}" | sed 's|^\./||' | sort > "${CHANGED_LIST}"
   )
   if [[ ! -s "${CHANGED_LIST}" ]]; then
     echo "No new Python wheels detected since last sync."

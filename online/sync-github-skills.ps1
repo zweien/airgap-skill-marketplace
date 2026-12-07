@@ -39,7 +39,7 @@ New-Item -ItemType Directory -Force -Path $CacheDir, $StateDir, $DistDir | Out-N
 $PackScript = Join-Path $RootDir "client\pack-suite-bundle.ps1"
 $BuiltBundles = New-Object System.Collections.Generic.List[string]
 
-foreach ($rawLine in Get-Content $ReposFile) {
+foreach ($rawLine in Get-Content -Encoding UTF8 $ReposFile) {
   $line = ($rawLine -split '#', 2)[0].Trim()
   if ([string]::IsNullOrWhiteSpace($line)) { continue }
 
@@ -90,8 +90,8 @@ foreach ($rawLine in Get-Content $ReposFile) {
   }
 
   $dateTag = (Get-Date).ToUniversalTime().ToString("yyyyMMdd")
-  $version = "1.0.$dateTag"
-  $outZip = Join-Path $DistDir "${suiteSlug}-suite-bundle-${version}-${shortSha}.zip"
+  $version = "1.0.${dateTag}-g${shortSha}"
+  $outZip = Join-Path $DistDir "${suiteSlug}-suite-bundle-${version}.zip"
 
   Write-Host "    Upstream commit updated ($shortSha). Building Suite Bundle -> $outZip ..."
   & $PackScript `

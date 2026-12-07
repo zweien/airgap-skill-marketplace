@@ -5,6 +5,14 @@ All notable changes to **Air-Gap Skill Marketplace** are documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-07
+
+### Fixed & Hardened
+- **Line-Ending & Archive Hygiene (`.gitattributes`, `online/export-bundle.{ps1,sh}`, `deploy/scripts/*.sh`)**: Enforced LF on `*.example`, `*.conf`, `*.md`, `*.txt`, and `VERSION`; stripped `\r` defensively when sourcing `deploy/.env`; excluded local `.env`, `oidc.env`, private certs, and mirror caches from `skill-marketplace-files.tar.gz` while including `CHANGELOG.md` and `VERSION`.
+- **Suite & Batch Importer Hardening (`deploy/scripts/import-suite-bundle.{sh,ps1}`, `import-batch-delta.sh`)**: Fixed Bash `IFS` whitespace-collapse bug when `warningDigest` is empty; passed admin credentials via environment variables (`SKILLHUB_ADMIN_PASSWORD`) instead of CLI `--password` arguments; added HTTP 429 retry to `/confirm` and brought `import-suite-bundle.ps1` to full parity (`MaxRounds=25`, `6s` backoff, 429 retry, env fallbacks); added unpublished-draft hint on Suite coordinate conflict.
+- **Unbumped `SKILL.md` & Same-Day Sync Collision Prevention (`online/sync-batch-delta.ps1`, `sync-github-skills.ps1`)**: Appended `-g<shortSha>` to Suite versions (`1.0.YYYYMMDD-g<sha>`) and auto-suffixed single-Skill ZIP `SKILL.md` versions when upstream commits change without bumping `version:`, preventing silent `[SKIP]` on intranet import; preserved version constraints when merging into `online/pypi-packages.txt`.
+- **Cross-Platform Portability & Local Sandbox Ports**: Replaced GNU-only `find -printf` in `online/sync-pypi-delta.sh` for macOS compatibility; explicitly set `-Encoding UTF8` / LF writes across PowerShell 5.1 scripts; aligned `deploy/scripts/local-test.ps1` defaults to `18088/18080/14873/18081`; expanded `.github/workflows/ci.yml` desensitization guard.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

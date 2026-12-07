@@ -20,7 +20,7 @@ if [[ -z "${BUNDLE_DIR}" || ! -d "${BUNDLE_DIR}" ]]; then
 fi
 
 if [[ -f "${BUNDLE_DIR}/SHA256SUMS.txt" ]]; then
-  echo "==> [1/4] Verifying bundle checksums..."
+  echo "==> [1/5] Verifying bundle checksums..."
   (
     cd "${BUNDLE_DIR}"
     if command -v sha256sum >/dev/null 2>&1; then
@@ -30,7 +30,7 @@ if [[ -f "${BUNDLE_DIR}/SHA256SUMS.txt" ]]; then
     fi
   )
 else
-  echo "==> [1/4] No SHA256SUMS.txt found; skipping checksum verification."
+  echo "==> [1/5] No SHA256SUMS.txt found; skipping checksum verification."
 fi
 
 IMAGES_TAR="$(find "${BUNDLE_DIR}" -maxdepth 1 -name 'docker-images-*.tar.gz' | head -n 1)"
@@ -39,7 +39,7 @@ if [[ -z "${IMAGES_TAR}" ]]; then
   exit 1
 fi
 
-echo "==> [2/4] Loading Docker images from ${IMAGES_TAR}..."
+echo "==> [2/5] Loading Docker images from ${IMAGES_TAR}..."
 gzip -dc "${IMAGES_TAR}" | docker load
 
 VERDACCIO_TAR="${BUNDLE_DIR}/verdaccio-storage-full.tar.gz"
@@ -61,7 +61,7 @@ fi
 ENV_FILE="${DEPLOY_DIR}/.env"
 if [[ ! -f "${ENV_FILE}" ]]; then
   echo "==> [5/5] Creating ${ENV_FILE} from .env.example..."
-  cp "${DEPLOY_DIR}/.env.example" "${ENV_FILE}"
+  tr -d '\r' < "${DEPLOY_DIR}/.env.example" > "${ENV_FILE}"
   if command -v openssl >/dev/null 2>&1; then
     RAND_SECRET="$(openssl rand -hex 32)"
   else
@@ -71,7 +71,7 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   rm -f "${ENV_FILE}.bak"
   echo "    Generated SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET automatically."
 else
-  echo "==> [4/4] Keeping existing ${ENV_FILE}."
+  echo "==> [5/5] Keeping existing ${ENV_FILE}."
 fi
 
 echo ""

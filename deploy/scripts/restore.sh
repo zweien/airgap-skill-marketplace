@@ -46,7 +46,7 @@ if [[ ! -f "${ENV_FILE}" && -f "${BACKUP_DIR}/deploy-configs.tar.gz" ]]; then
 fi
 
 # shellcheck disable=SC1090
-set -a && source "${ENV_FILE}" && set +a
+set -a && source <(tr -d '\r' < "${ENV_FILE}") && set +a
 POSTGRES_DB="${POSTGRES_DB:-skillhub}"
 POSTGRES_USER="${POSTGRES_USER:-skillhub}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"

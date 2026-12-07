@@ -50,7 +50,7 @@ $Images = @(
   $PypiServerImage
 )
 
-Write-Host "==> [1/4] Pulling Docker images (platform=$ImagePlatform)..."
+Write-Host "==> [1/5] Pulling Docker images (platform=$ImagePlatform)..."
 foreach ($img in $Images) {
   Write-Host "    docker pull --platform $ImagePlatform $img"
   & docker pull --platform $ImagePlatform $img
@@ -63,9 +63,9 @@ $ImagesTar = Join-Path $OutDir "docker-images-${SkillHubVersion}.tar"
 $ImagesTarGz = "${ImagesTar}.gz"
 
 if ($SkipImageSave) {
-  Write-Host "==> [2/4] Skipping docker save (-SkipImageSave set)."
+  Write-Host "==> [2/5] Skipping docker save (-SkipImageSave set)."
 } else {
-  Write-Host "==> [2/4] Saving Docker images to $ImagesTarGz ..."
+  Write-Host "==> [2/5] Saving Docker images to $ImagesTarGz ..."
   if (Test-Path $ImagesTar) { Remove-Item -Force $ImagesTar }
   if (Test-Path $ImagesTarGz) { Remove-Item -Force $ImagesTarGz }
 
@@ -120,7 +120,17 @@ if (-not $SkipPypi) {
 $FilesTarGz = Join-Path $OutDir "skill-marketplace-files.tar.gz"
 Write-Host "==> [5/5] Packaging repo assets and generating MANIFEST.txt + SHA256SUMS.txt..."
 if (Test-Path $FilesTarGz) { Remove-Item -Force $FilesTarGz }
-& tar -czf $FilesTarGz -C $RootDir README.md README.zh-CN.md LICENSE GLOSSARY.md docs deploy client skills
+& tar `
+  --exclude="deploy/.env" `
+  --exclude="deploy/oidc.env" `
+  --exclude="deploy/*.bak*" `
+  --exclude="deploy/scripts/*.bak*" `
+  --exclude="deploy/certs/*.crt" `
+  --exclude="deploy/certs/*.pem" `
+  --exclude="deploy/certs/cacerts" `
+  --exclude="deploy/verdaccio/storage/*" `
+  --exclude="deploy/pypi/packages/*" `
+  -czf $FilesTarGz -C $RootDir README.md README.zh-CN.md CHANGELOG.md VERSION LICENSE GLOSSARY.md docs deploy client skills
 if ($LASTEXITCODE -ne 0) {
   throw "tar packaging of repo files failed with exit code $LASTEXITCODE"
 }

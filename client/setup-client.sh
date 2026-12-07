@@ -12,6 +12,7 @@ set -euo pipefail
 #   ./client/setup-client.sh \
 #     --skillhub-url https://skillhub.internal.example.com \
 #     --npm-registry http://192.0.2.10:14873 \
+#     [--pypi-index-url http://192.0.2.10:18081/simple/] \
 #     [--ca-cert /path/to/internal-ca.crt] \
 #     [--set-global-npm] \
 #     [--cli-version latest]
@@ -50,7 +51,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      sed -n '3,18p' "$0"
+      sed -n '3,19p' "$0"
       exit 0
       ;;
     *)
@@ -113,7 +114,7 @@ node -e '
   const cfgPath = path.join(process.env.HOME, ".skillhub", "config.json");
   let data = {};
   if (fs.existsSync(cfgPath)) {
-    try { data = JSON.parse(fs.readFileSync(cfgPath, "utf8")); } catch {}
+    try { data = JSON.parse(fs.readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, "")); } catch {}
   }
   data.registry = process.argv[1];
   fs.writeFileSync(cfgPath, JSON.stringify(data, null, 2) + "\n", "utf8");

@@ -6,7 +6,7 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\client\pack-suite-bundle.ps1 `
-    -SkillsDir "C:\path\to\my-plugin\skills" `
+    -SkillsDir "D:\my-suite\skills" `
     -Namespace "global" `
     -Slug "engineering-skills" `
     -Entry "setup-guide" `

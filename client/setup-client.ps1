@@ -21,12 +21,8 @@
 #>
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory = $true)]
-  [string]$SkillHubUrl,
-
-  [Parameter(Mandatory = $true)]
-  [string]$NpmRegistry,
-
+  [string]$SkillHubUrl = "",
+  [string]$NpmRegistry = "",
   [string]$PypiIndexUrl = "",
   [string]$CaCert = "",
   [string]$CliVersion = "latest",
@@ -35,6 +31,13 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($SkillHubUrl)) { $SkillHubUrl = "$($env:SKILLHUB_REGISTRY)" }
+if ([string]::IsNullOrWhiteSpace($NpmRegistry)) { $NpmRegistry = "$($env:AIRGAP_NPM_REGISTRY)" }
+if ([string]::IsNullOrWhiteSpace($PypiIndexUrl)) { $PypiIndexUrl = "$($env:AIRGAP_PYPI_INDEX_URL)" }
+if ([string]::IsNullOrWhiteSpace($SkillHubUrl) -or [string]::IsNullOrWhiteSpace($NpmRegistry)) {
+  throw "Both -SkillHubUrl (or SKILLHUB_REGISTRY) and -NpmRegistry (or AIRGAP_NPM_REGISTRY) are required."
+}
 
 $SkillHubUrl = $SkillHubUrl.TrimEnd('/')
 $NpmRegistry = $NpmRegistry.TrimEnd('/')
@@ -127,14 +130,14 @@ try { & skillhub.cmd --version } catch { Write-Host "(Restart terminal if 'skill
 Write-Host ""
 Write-Host "Quick start (default universal directory: $SkillsDir):"
 Write-Host "  1. Sign in via Authentik SSO (Device Flow):"
-Write-Host "       skillhub login"
+Write-Host "       skillhub.cmd login"
 Write-Host "  2. Search skills:"
-Write-Host '       skillhub search ""'
+Write-Host '       skillhub.cmd search ""'
 Write-Host "  3. Install a skill globally ($SkillsDir):"
-Write-Host '       skillhub install <namespace>/<slug> --dir "$HOME\.agents\skills"'
+Write-Host '       skillhub.cmd install <namespace>/<slug> --dir "$HOME\.agents\skills"'
 Write-Host "  4. Install a skill into the current repo only (.\.agents\skills):"
-Write-Host '       skillhub install <namespace>/<slug> --dir ".\.agents\skills"'
+Write-Host '       skillhub.cmd install <namespace>/<slug> --dir ".\.agents\skills"'
 Write-Host "  5. Check and apply updates:"
-Write-Host '       skillhub outdated --dir "$HOME\.agents\skills"'
-Write-Host '       skillhub upgrade <namespace>/<slug> --dir "$HOME\.agents\skills"'
+Write-Host '       skillhub.cmd outdated --dir "$HOME\.agents\skills"'
+Write-Host '       skillhub.cmd upgrade <namespace>/<slug> --dir "$HOME\.agents\skills"'
 Write-Host "=================================================================="

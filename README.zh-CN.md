@@ -124,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action
 # 执行自动化健康检查 + 离线 npm 查询冒烟测试
 powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action smoke
 
-# 浏览器访问 http://localhost:8088（初始管理员：admin / ChangeMe!2026）
+# 浏览器访问 http://localhost:18088（初始管理员：admin / ChangeMe!2026）
 # 验证完成后一键彻底清理测试容器与卷：
 powershell -ExecutionPolicy Bypass -File .\deploy\scripts\local-test.ps1 -Action clean
 ```
@@ -285,7 +285,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   └── adr/                              # 架构决策记录（0001-0003）
 ├── .github/workflows/ci.yml       # 自动化语法、Compose 与脱敏门禁 CI
 ├── CHANGELOG.md                   # 版本更新日志
-├── VERSION                        # 当前版本号（0.3.0）
+├── VERSION                        # 当前版本号（0.3.1）
 └── GLOSSARY.md                    # 领域术语表
 ```
 

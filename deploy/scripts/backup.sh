@@ -40,7 +40,7 @@ if [[ ! -f "${ENV_FILE}" ]]; then
 fi
 
 # shellcheck disable=SC1090
-set -a && source "${ENV_FILE}" && set +a
+set -a && source <(tr -d '\r' < "${ENV_FILE}") && set +a
 
 POSTGRES_DB="${POSTGRES_DB:-skillhub}"
 POSTGRES_USER="${POSTGRES_USER:-skillhub}"

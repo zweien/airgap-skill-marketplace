@@ -20,10 +20,10 @@ param(
   [string]$Action = "up",
 
   [string]$SkillHubVersion = "v0.2.29",
-  [int]$WebPort = 8088,
-  [int]$ApiPort = 8080,
-  [int]$VerdaccioPort = 4873,
-  [int]$PypiPort = 8081,
+  [int]$WebPort = 18088,
+  [int]$ApiPort = 18080,
+  [int]$VerdaccioPort = 14873,
+  [int]$PypiPort = 18081,
   [string]$VerdaccioArchive = "",
   [string]$PypiArchive = "",
   [string]$LlmBaseUrl = "",
@@ -187,17 +187,17 @@ switch ($Action) {
     if (-not (Test-Path $TestEnv)) {
       throw "Local test environment not initialized. Run '-Action up' first."
     }
-    Write-Host "==> [1/4] Checking Docker Compose service statuses..."
+    Write-Host "==> [1/5] Checking Docker Compose service statuses..."
     Invoke-TestCompose @("ps")
 
-    Write-Host "==> [2/4] Checking SkillHub Web UI & Server health endpoints..."
+    Write-Host "==> [2/5] Checking SkillHub Web UI & Server health endpoints..."
     $webHealth = Invoke-WebRequest -Uri "http://127.0.0.1:$WebPort/nginx-health" -UseBasicParsing -TimeoutSec 5
     Write-Host "    Web /nginx-health    : HTTP $($webHealth.StatusCode)"
     $apiHealth = Invoke-WebRequest -Uri "http://127.0.0.1:$ApiPort/actuator/health" -UseBasicParsing -TimeoutSec 5
     $apiBody = if ($apiHealth.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($apiHealth.Content) } else { "$($apiHealth.Content)" }
     Write-Host "    API /actuator/health : HTTP $($apiHealth.StatusCode) $apiBody"
 
-    Write-Host "==> [3/4] Checking air-gapped Verdaccio ping & @astron-team/skillhub metadata..."
+    Write-Host "==> [3/5] Checking air-gapped Verdaccio ping & @astron-team/skillhub metadata..."
     $ping = Invoke-WebRequest -Uri "http://127.0.0.1:$VerdaccioPort/-/ping" -UseBasicParsing -TimeoutSec 5
     Write-Host "    Verdaccio /-/ping    : HTTP $($ping.StatusCode) $($ping.Content)"
 
