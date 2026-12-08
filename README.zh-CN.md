@@ -285,7 +285,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   └── adr/                              # 架构决策记录（0001-0003）
 ├── .github/workflows/ci.yml       # 自动化语法、Compose 与脱敏门禁 CI
 ├── CHANGELOG.md                   # 版本更新日志
-├── VERSION                        # 当前版本号（0.3.1）
+├── VERSION                        # 当前版本号（0.3.2）
 └── GLOSSARY.md                    # 领域术语表
 ```
 

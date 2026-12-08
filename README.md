@@ -289,7 +289,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   └── adr/                              # Architecture Decision Records (0001-0003)
 ├── .github/workflows/ci.yml       # Automated syntax, Compose & desensitization CI
 ├── CHANGELOG.md                   # Release history
-├── VERSION                        # Current release version (0.3.1)
+├── VERSION                        # Current release version (0.3.2)
 └── GLOSSARY.md                    # Ubiquitous domain language
 ```
 

@@ -5,6 +5,13 @@ All notable changes to **Air-Gap Skill Marketplace** are documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-08
+
+### Fixed
+- **Verdaccio Web UI Package Visibility (`deploy/scripts/import-npm-delta.sh`)**: Automatically rebuilds `.verdaccio-db.json` (`"list"`) for all directories containing both `package.json` and `*.tgz` after extracting offline npm deltas (while preserving the intranet `.verdaccio-db.json` secret and `htpasswd`), so upstream-cached packages appear in the Verdaccio Web UI homepage instead of showing empty.
+- **Large (>500-file) Skill CLI Install (`client/setup-client.{ps1,sh}`)**: Automatically raises the hardcoded `MAX_ZIP_ENTRIES = 500` extraction limit in `@astron-team/skillhub`'s `dist/index.js` to `20000` (matching the server's `SKILLHUB_PUBLISH_MAX_FILE_COUNT`), fixing `Error: unexpected failure` when running `skillhub install ppt-master`.
+- **Chinese / Non-ASCII Windows 10 Usernames (`client/setup-client.ps1`)**: Resolves `@astron-team/skillhub`'s `dist\index.js` via native Unicode PowerShell/.NET APIs (`Get-Command skillhub.cmd`, `$env:APPDATA`) and UTF-8 `[Console]::OutputEncoding` fallback instead of decoding `npm.cmd root -g` through PowerShell 5.1's default GBK/OEM codepage.
+
 ## [0.3.1] - 2026-12-07
 
 ### Fixed & Hardened
