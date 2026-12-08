@@ -76,17 +76,40 @@ Write-Host "==> Installing @astron-team/skillhub@$CliVersion from $NpmRegistry..
   --no-fund
 if ($LASTEXITCODE -ne 0) { throw "npm install failed with exit code $LASTEXITCODE" }
 
-# Raise hardcoded 500-file ZIP extraction limit in @astron-team/skillhub CLI so icon-rich skills (e.g. ppt-master) install cleanly
+# Raise hardcoded 500-file ZIP extraction limit in @astron-team/skillhub CLI so icon-rich skills (e.g. ppt-master) install cleanly.
+# Resolve via PowerShell/.NET Unicode APIs (Get-Command / $env:APPDATA) first so non-ASCII Windows usernames
+# are never garbled by PowerShell 5.1's default GBK/OEM console decoding of `npm.cmd root -g` UTF-8 stdout.
 try {
-  $GlobalNpmRoot = (& npm.cmd root -g).Trim()
-  $CliEntryJs = Join-Path $GlobalNpmRoot "@astron-team\skillhub\dist\index.js"
-  if (Test-Path $CliEntryJs) {
+  $CliCandidates = New-Object System.Collections.Generic.List[string]
+  $shCmd = Get-Command "skillhub.cmd" -ErrorAction SilentlyContinue
+  if ($shCmd -and $shCmd.Source) {
+    $CliCandidates.Add((Join-Path (Split-Path -Parent $shCmd.Source) "node_modules\@astron-team\skillhub\dist\index.js"))
+  }
+  if (-not [string]::IsNullOrWhiteSpace($env:APPDATA)) {
+    $CliCandidates.Add((Join-Path $env:APPDATA "npm\node_modules\@astron-team\skillhub\dist\index.js"))
+  }
+  $prevEnc = [Console]::OutputEncoding
+  try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $GlobalNpmRoot = (& npm.cmd root -g).Trim()
+    if (-not [string]::IsNullOrWhiteSpace($GlobalNpmRoot)) {
+      $CliCandidates.Add((Join-Path $GlobalNpmRoot "@astron-team\skillhub\dist\index.js"))
+    }
+  } finally {
+    [Console]::OutputEncoding = $prevEnc
+  }
+
+  $CliEntryJs = $CliCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($CliEntryJs) {
     $CliSrc = [System.IO.File]::ReadAllText($CliEntryJs, [System.Text.Encoding]::UTF8)
     if ($CliSrc -match 'var MAX_ZIP_ENTRIES = (\d+);' -and ([int]$Matches[1] -lt 20000)) {
+      $oldLimit = $Matches[1]
       $CliSrc = [regex]::Replace($CliSrc, 'var MAX_ZIP_ENTRIES = \d+;', 'var MAX_ZIP_ENTRIES = 20000;')
       [System.IO.File]::WriteAllText($CliEntryJs, $CliSrc, (New-Object System.Text.UTF8Encoding($false)))
-      Write-Host "==> Raised @astron-team/skillhub CLI MAX_ZIP_ENTRIES from $($Matches[1]) to 20000."
+      Write-Host "==> Raised @astron-team/skillhub CLI MAX_ZIP_ENTRIES from $oldLimit to 20000 ($CliEntryJs)."
     }
+  } else {
+    Write-Warning "Could not locate @astron-team/skillhub dist\index.js to patch MAX_ZIP_ENTRIES."
   }
 } catch {
   Write-Warning "Could not patch CLI MAX_ZIP_ENTRIES (large >500-file skills may require Web ZIP download): $_"
