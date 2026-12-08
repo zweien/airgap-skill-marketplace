@@ -111,7 +111,7 @@ server {
     }
 }
 
-# --- 4. Intranet Mirror & Client Onboarding Portal ----------------------------
+# --- 4. Intranet Mirror Portal (mirror-portal) --------------------------------
 server {
     listen 80;
     server_name mirrors.internal.example.com;

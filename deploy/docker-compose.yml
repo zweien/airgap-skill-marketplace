@@ -205,21 +205,21 @@ services:
       timeout: 5s
       retries: 5
 
-  # Intranet mirror & onboarding homepage (reuses the already-loaded skillhub-web
+  # Intranet mirror-portal homepage (reuses the already-loaded skillhub-web
   # nginx image so zero extra container images are needed across the air gap).
-  portal:
+  mirror-portal:
     image: ${SKILLHUB_WEB_IMAGE:-ghcr.io/iflytek/skillhub-web}:${SKILLHUB_VERSION:-v0.2.29}
     restart: unless-stopped
-    entrypoint: ["nginx", "-c", "/etc/nginx/portal.conf", "-g", "daemon off;"]
+    entrypoint: ["nginx", "-c", "/etc/nginx/mirror-portal.conf", "-g", "daemon off;"]
     ports:
-      - "${PORTAL_BIND_ADDRESS:-0.0.0.0}:${PORTAL_PORT:-18089}:8080"
+      - "${MIRROR_PORTAL_BIND_ADDRESS:-0.0.0.0}:${MIRROR_PORTAL_PORT:-18089}:8080"
     volumes:
-      - ./portal:/usr/share/nginx/portal:ro
-      - ./portal/nginx.conf:/etc/nginx/portal.conf:ro
+      - ./mirror-portal:/usr/share/nginx/mirror-portal:ro
+      - ./mirror-portal/nginx.conf:/etc/nginx/mirror-portal.conf:ro
       - ../client:/usr/share/nginx/downloads-client:ro
       - ./certs:/usr/share/nginx/downloads-certs:ro
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/portal-health"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/mirror-portal-health"]
       interval: 15s
       timeout: 5s
       retries: 5
