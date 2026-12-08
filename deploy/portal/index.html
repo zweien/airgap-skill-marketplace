@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>内网研发镜像站 &amp; Skill 市场</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">M</span>
+        <span id="nav-title">内网研发镜像站 &amp; Skill 市场</span>
+      </div>
+      <nav class="nav">
+        <a href="#mirrors">镜像源列表</a>
+        <a href="#onboarding">一键初始化</a>
+        <a href="#manual">手动配置指南</a>
+        <a href="#skills-cli">SkillHub 常用命令</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <button id="theme-toggle" class="theme-btn" type="button">深色模式</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1 id="hero-title">内网研发镜像站 &amp; Skill 市场</h1>
+      <p id="hero-subtitle">纯离线 Agent Skill 市场、npm (Verdaccio) 与 PyPI (pypiserver) 统一接入导航</p>
+      <div class="hero-actions">
+        <a id="hero-skillhub-link" class="btn btn-white" href="#" target="_blank" rel="noopener">打开 SkillHub 市场 ↗</a>
+        <a class="btn btn-ghost" href="#onboarding">3 分钟客户端一键初始化</a>
+        <a class="btn btn-ghost" href="#manual">查看 npm / pip 镜像配置</a>
+      </div>
+    </section>
+
+    <div id="org-notice" class="notice"></div>
+
+    <!-- 1. Service Cards -->
+    <section id="mirrors" class="section">
+      <div class="section-header">
+        <h2>内网服务与镜像源列表</h2>
+        <span class="section-sub">地址已按当前访问主机自动生成，点击即可复制或直达</span>
+      </div>
+
+      <div class="cards" style="margin-bottom: 18px;">
+        <div class="card">
+          <div class="card-top">
+            <h3 class="card-title">SkillHub Skill 市场</h3>
+            <span class="badge">Agent Skills</span>
+          </div>
+          <p class="card-desc">团队共享 AI Coding Agent 技能市场（标准 <code>SKILL.md</code>），支持 Web 浏览、SSO 登录与 CLI 一键安装升级。</p>
+          <div class="url-box">
+            <code data-url="skillhub"></code>
+            <button class="copy-mini" data-copy-url="skillhub" type="button">复制</button>
+          </div>
+          <div class="card-links">
+            <a data-href="skillhub" href="#" target="_blank" rel="noopener">打开 Web 页面 ↗</a>
+            <a href="#skills-cli">CLI 使用指南</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <h3 class="card-title">npm 离线镜像 (Verdaccio)</h3>
+            <span class="badge">Node <span data-meta="node"></span></span>
+          </div>
+          <p class="card-desc">纯内网 npm 制品镜像，托管 <code>@astron-team/skillhub</code> CLI 及团队同步的 Node / MCP 工具包。</p>
+          <div class="url-box">
+            <code data-url="npm"></code>
+            <button class="copy-mini" data-copy-url="npm" type="button">复制</button>
+          </div>
+          <div class="card-links">
+            <a data-href="npm" href="#" target="_blank" rel="noopener">浏览已入库包 ↗</a>
+            <a href="#manual" data-jump-tab="manual-npm">npm 配置帮助</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <h3 class="card-title">PyPI 离线镜像 (pypiserver)</h3>
+            <span class="badge">Python <span data-meta="python"></span></span>
+          </div>
+          <p class="card-desc">纯内网 Python 二进制 <code>.whl</code> 镜像，覆盖 Windows 10 与 Ubuntu 24.04 常用 Skill 配套科学/办公库。</p>
+          <div class="url-box">
+            <code data-url="pypi"></code>
+            <button class="copy-mini" data-copy-url="pypi" type="button">复制</button>
+          </div>
+          <div class="card-links">
+            <a data-href="pypi" href="#" target="_blank" rel="noopener">浏览 /simple/ 索引 ↗</a>
+            <a href="#manual" data-jump-tab="manual-pip">pip 配置帮助</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <table class="mirror-table">
+          <thead>
+            <tr>
+              <th>镜像 / 服务名称</th>
+              <th>适用环境</th>
+              <th>内网地址</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SkillHub Marketplace</strong></td>
+              <td>Windows 10 / Ubuntu / macOS</td>
+              <td class="mono" data-url="skillhub"></td>
+              <td><a href="#skills-cli">使用帮助</a></td>
+            </tr>
+            <tr>
+              <td><strong>npm (Verdaccio)</strong></td>
+              <td>Node.js <span data-meta="node"></span></td>
+              <td class="mono" data-url="npm"></td>
+              <td><a href="#manual" data-jump-tab="manual-npm">使用帮助</a></td>
+            </tr>
+            <tr>
+              <td><strong>PyPI (pypiserver)</strong></td>
+              <td>Python <span data-meta="python"></span> (win_amd64 / manylinux)</td>
+              <td class="mono" data-url="pypi"></td>
+              <td><a href="#manual" data-jump-tab="manual-pip">使用帮助</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. One-Click Client Setup -->
+    <section id="onboarding" class="section">
+      <div class="section-header">
+        <h2>客户端一键初始化（推荐）</h2>
+        <span class="section-sub">一条脚本自动配齐 SkillHub CLI、npm 离线源、pip 离线源与 <code>~/.agents/skills</code> 目录</span>
+      </div>
+
+      <div class="panel">
+        <div class="tabs" data-tab-group="os">
+          <button class="tab-btn active" data-tab="os-win" type="button">Windows 10 (PowerShell)</button>
+          <button class="tab-btn" data-tab="os-ubuntu" type="button">Ubuntu / Linux (Bash)</button>
+        </div>
+
+        <div id="os-win" class="tab-pane active">
+          <div class="download-bar">
+            <a class="btn btn-primary" href="./downloads/client/setup-client.ps1" download="setup-client.ps1">⬇ 下载 setup-client.ps1</a>
+            <a id="ca-download-win" class="btn btn-outline" href="./downloads/internal-ca.crt" download="internal-ca.crt" style="display:none;">⬇ 下载内网根证书 (internal-ca.crt)</a>
+          </div>
+          <p style="margin:0 0 8px;font-size:14px;"><strong>步骤 1</strong>：点击上方按钮下载 <code>setup-client.ps1</code>（前置要求：已安装 Node.js 18+，如需 Python Skill 需安装 Python 3.12 / 3.13）。</p>
+          <p style="margin:0 0 6px;font-size:14px;"><strong>步骤 2</strong>：在下载目录打开 PowerShell，复制执行下方命令：</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-setup-win"></pre>
+          </div>
+          <div class="tip">
+            💡 <strong>Win10 提示</strong>：脚本会自动以无 BOM UTF-8 写入 <code>~/.skillhub/config.json</code>、自动放宽 CLI 20,000 文件解压上限（兼容中文用户名）。日常命令建议使用 <code>skillhub.cmd</code> 以绕过默认 PowerShell 执行策略。
+          </div>
+        </div>
+
+        <div id="os-ubuntu" class="tab-pane">
+          <div class="download-bar">
+            <a class="btn btn-primary" href="./downloads/client/setup-client.sh" download="setup-client.sh">⬇ 下载 setup-client.sh</a>
+            <a id="ca-download-linux" class="btn btn-outline" href="./downloads/internal-ca.crt" download="internal-ca.crt" style="display:none;">⬇ 下载内网根证书 (internal-ca.crt)</a>
+          </div>
+          <p style="margin:0 0 6px;font-size:14px;">在终端直接拉取并执行初始化脚本：</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-setup-ubuntu"></pre>
+          </div>
+          <div class="tip">
+            💡 若内网启用了私有 CA 证书，请下载 <code>internal-ca.crt</code> 后在命令末尾追加 <code>--ca-cert /path/to/internal-ca.crt</code>，并将 <code>export NODE_EXTRA_CA_CERTS=...</code> 写入 <code>~/.bashrc</code>。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Manual Mirror Config -->
+    <section id="manual" class="section">
+      <div class="section-header">
+        <h2>镜像站手动配置指南</h2>
+        <span class="section-sub">如只需单独配置 PyPI 或 npm 离线源，可直接按需复制下方命令</span>
+      </div>
+
+      <div class="panel">
+        <div class="tabs" data-tab-group="manual">
+          <button class="tab-btn active" data-tab="manual-pip" type="button">Python / pip 镜像配置</button>
+          <button class="tab-btn" data-tab="manual-npm" type="button">Node.js / npm 镜像配置</button>
+        </div>
+
+        <div id="manual-pip" class="tab-pane active">
+          <p style="margin:0 0 6px;font-size:14px;"><strong>设为默认离线源（Windows 10 / Ubuntu 通用）：</strong></p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-pip-global"></pre>
+          </div>
+          <p style="margin:0 0 6px;font-size:14px;"><strong>单次临时指定源安装：</strong></p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-pip-once"></pre>
+          </div>
+          <div class="tip">
+            💡 <strong>Ubuntu 24.04 PEP 668 提示</strong>：系统 Python 默认禁止全局 <code>pip install</code>，建议使用虚拟环境：
+            <code>python3 -m venv ~/.venvs/agent-skills &amp;&amp; source ~/.venvs/agent-skills/bin/activate</code>
+          </div>
+        </div>
+
+        <div id="manual-npm" class="tab-pane">
+          <p style="margin:0 0 6px;font-size:14px;"><strong>方式 1（推荐）：仅将 <code>@astron-team</code> 作用域指向内网 Verdaccio 并安装 CLI：</strong></p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-npm-scoped"></pre>
+          </div>
+          <p style="margin:0 0 6px;font-size:14px;"><strong>方式 2：将整个全局 npm 源切到内网 Verdaccio：</strong></p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-npm-global"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SkillHub CLI Quick Reference -->
+    <section id="skills-cli" class="section">
+      <div class="section-header">
+        <h2>SkillHub 日常高频命令</h2>
+        <span class="section-sub">所有 Coding Agent（Claude Code / Cursor / Codex / Antigravity 等）统一读取 <code>~/.agents/skills</code></span>
+      </div>
+
+      <div class="panel" style="padding: 20px;">
+        <div class="code-block" style="margin-top:0;">
+          <button class="copy-btn" type="button">复制</button>
+          <pre id="cmd-skillhub-daily"></pre>
+        </div>
+        <p style="margin:0;font-size:13.5px;color:var(--text-muted);">
+          Windows 10 PowerShell 中如遇执行策略限制，将 <code>skillhub</code> 替换为 <code>skillhub.cmd</code> 即可；也可直接在 SkillHub Web 页面点击 <strong>Download ZIP</strong> 解压到 <code>~/.agents/skills/&lt;slug&gt;/</code>。
+        </p>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section id="faq" class="section">
+      <div class="section-header">
+        <h2>常见问题排查</h2>
+      </div>
+
+      <div class="panel faq">
+        <details>
+          <summary>Windows 10 执行 <code>skillhub</code> 提示「在此系统上禁止运行脚本」</summary>
+          <p>请改用 <code>skillhub.cmd</code> 与 <code>npm.cmd</code>；运行初始化脚本时使用 <code>powershell -ExecutionPolicy Bypass -File .\setup-client.ps1 ...</code>。</p>
+        </details>
+        <details>
+          <summary>安装大型 Skill（如 <code>ppt-master</code>）报 <code>Error: unexpected failure</code></summary>
+          <p>上游 CLI 默认硬编码了 500 文件解压上限，且旧版 PowerShell UTF-8 BOM 会导致配置文件解析失败。重新下载并运行本页最新版的 <code>setup-client.ps1</code> / <code>setup-client.sh</code> 即可自动修复（兼容中文用户名）。</p>
+        </details>
+        <details>
+          <summary>执行 <code>pip install</code> 报 <code>Could not find a version</code> 或 npm 报 <code>404</code></summary>
+          <p>说明该第三方库尚未同步到内网离线镜像，或缺少当前 Python 版本（当前预置 <code>3.12 / 3.13</code>）的二进制轮子。请将包名发给<span data-meta="admin"></span>走周期批次增量导入。</p>
+        </details>
+        <details>
+          <summary>装完 Skill 后 Coding Agent 没有识别到</summary>
+          <p>确认 <code>~/.agents/skills/&lt;skill-slug&gt;/SKILL.md</code>（或项目级 <code>./.agents/skills/&lt;skill-slug&gt;/SKILL.md</code>）存在，然后新开或重启一次 Agent 会话即可加载。</p>
+        </details>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Air-Gap Skill Marketplace · 纯内网离线服务门户</span>
+      <span>Powered by SkillHub · Verdaccio · pypiserver</span>
+    </footer>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

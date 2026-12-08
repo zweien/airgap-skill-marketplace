@@ -257,6 +257,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   ├── oidc.env.example           # Authentik OIDC 独立环境模板
 │   ├── nginx/skillhub-proxy.conf.example  # 内网 HTTPS 反代模板（SkillHub + 双镜像）
 │   ├── verdaccio/config.yaml      # 纯离线 Verdaccio 配置（禁用 uplinks）
+│   ├── portal/                    # 内网镜像站与客户端一键接入主页（:18089，复用已有 nginx 镜像）
 │   ├── certs/README.md            # 内网私有 CA 证书注入指引
 │   └── scripts/
 │       ├── import-bundle.sh       # 内网全量离线包导入脚本

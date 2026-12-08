@@ -261,6 +261,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   ├── oidc.env.example           # Authentik OIDC template (optional env_file)
 │   ├── nginx/skillhub-proxy.conf.example  # HTTPS reverse proxy template (SkillHub + mirrors)
 │   ├── verdaccio/config.yaml      # Strictly air-gapped Verdaccio config (no uplinks)
+│   ├── portal/                    # Intranet mirror & client onboarding homepage (:18089, zero extra image)
 │   ├── certs/README.md            # Private CA truststore guide
 │   └── scripts/
 │       ├── import-bundle.sh       # Intranet full Offline Bundle importer
