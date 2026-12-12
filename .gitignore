@@ -15,6 +15,7 @@ online/.github-cache/
 online/.sync-state/
 deploy/verdaccio/storage/
 deploy/pypi/packages/
+deploy/mirror-portal/runtime-downloads/
 
 # OS & editor files
 .DS_Store

@@ -142,6 +142,7 @@ npm install \
   --no-audit \
   --no-fund \
   --ignore-scripts \
+  --legacy-peer-deps \
   "${PKGS[@]}"
 
 docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1 || true

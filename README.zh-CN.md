@@ -111,7 +111,7 @@ powershell -ExecutionPolicy Bypass -File .\online\export-bundle.ps1
 执行后在 `dist/skillhub-offline-bundle-v0.2.29/` 下生成：
 - `docker-images-v0.2.29.tar.gz` — 7 个锁定版本的容器镜像（含 `verdaccio:6` 与 `pypiserver:v2.3.2`）
 - `verdaccio-storage-full.tar.gz` — 预热好的离线 npm 仓库数据（含 `@astron-team/skillhub` 及全部传递依赖）
-- `pypi-packages-full.tar.gz` — 预热好的跨平台离线 Python 轮子（`win_amd64` + `manylinux2014_x86_64` × Python 3.12 / 3.13）
+- `pypi-packages-full.tar.gz` — Python 3.12/3.13 的离线 wheel，覆盖 Windows x64 和 Linux x64（glibc 2.28 及以上）
 - `skill-marketplace-files.tar.gz` — 部署编排、脚本、文档与冷启动种子 Skill
 - `MANIFEST.txt` 与 `SHA256SUMS.txt`
 
@@ -204,12 +204,15 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
    powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1
    ```
    输出唯一传输文件：`dist/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz`（及 `.sha256`）。
+   文件名和版本都使用北京时间（UTC+8）。SkillHub 版本采用 `YYYYMMDD.HHMMSS.毫秒` 三段数字，例如 `20261209.91308.42` 表示 2026-12-09 09:13:08.042，时分秒和毫秒的前导零按 SemVer 规则省略。同一批次的单 Skill 和 Suite 共用该版本，上游 commit 记录在包内清单。
 
 2. **内网 Ubuntu 服务器** — 摆渡这 1 个 `.tar.gz` 后执行 1 条幂等导入命令（也可直接把 [`docs/agent-import-batch-delta.md`](./docs/agent-import-batch-delta.md) 交给内网 Agent 自动执行）：
    ```bash
    ./deploy/scripts/import-batch-delta.sh /tmp/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz
    ```
    自动完成 SHA256 校验、导入新增 npm/PyPI 依赖、幂等发布单 Skill（同版本跳过）、已有 Suite 自动从 `CREATE` 适配为 `UPDATE`、以及 Linux + Windows 双平台离线 `pip --dry-run` 校验。
+
+花叔技能使用现有 npm/PyPI 镜像。女娲以 `global/huashu-nuwa` 安装，字幕下载需能访问视频来源。花叔 Motion 的 `huashu-motion` CLI 由 npm 镜像提供，客户端需有 Node.js 22+、Chrome/Chromium/Edge 和 FFmpeg。花叔 Design 的导出脚本可借用已装的 Chrome 或 Edge。花叔 Art Motion 的渲染环境需提前准备与 Python Playwright 匹配的 Chromium 和 FFmpeg。浏览器及 FFmpeg 由客户端环境提供。
 
 ---
 
@@ -286,7 +289,7 @@ skillhub upgrade team/code-review-checklist --dir ~/.agents/skills
 │   └── adr/                              # 架构决策记录（0001-0003）
 ├── .github/workflows/ci.yml       # 自动化语法、Compose 与脱敏门禁 CI
 ├── CHANGELOG.md                   # 版本更新日志
-├── VERSION                        # 当前版本号（0.3.2）
+├── VERSION                        # 当前发布版本
 └── GLOSSARY.md                    # 领域术语表
 ```
 

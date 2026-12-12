@@ -16,7 +16,8 @@ param(
   [string[]]$ExtraPackages = @(),
   [string]$PackagesFile = "",
   [string]$VerdaccioImage = "verdaccio/verdaccio:6",
-  [int]$StagingPort = 48731
+  [int]$StagingPort = 48731,
+  [ValidateSet("win32", "linux")][string[]]$Platforms = @("win32", "linux")
 )
 
 Set-StrictMode -Version Latest
@@ -94,22 +95,30 @@ try {
   Write-Host "==> Harvesting packages:"
   $Packages | ForEach-Object { Write-Host "    - $_" }
 
-  $HarvestDir = Join-Path $TmpWork "harvest"
   $NpmCache = Join-Path $TmpWork "npm-cache"
-  New-Item -ItemType Directory -Force -Path $HarvestDir, $NpmCache | Out-Null
-  [System.IO.File]::WriteAllText((Join-Path $HarvestDir "package.json"), '{"name":"airgap-offline-harvest","private":true,"version":"0.0.0"}' + "`n", (New-Object System.Text.UTF8Encoding($false)))
+  foreach ($platform in $Platforms) {
+    Write-Host "    Fetching dependencies for $platform x64 ..."
+    $HarvestDir = Join-Path $TmpWork "harvest-$platform"
+    New-Item -ItemType Directory -Force -Path $HarvestDir, $NpmCache | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $HarvestDir "package.json"), '{"name":"airgap-offline-harvest","private":true,"version":"0.0.0"}' + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    $PlatformArgs = @("--os=$platform", "--cpu=x64")
+    if ($platform -eq "linux") { $PlatformArgs += "--libc=glibc" }
+    & npm.cmd install `
+      --prefix $HarvestDir `
+      --registry "http://127.0.0.1:$StagingPort" `
+      --cache $NpmCache `
+      --no-audit `
+      --no-fund `
+      --ignore-scripts `
+      --legacy-peer-deps `
+      --prefer-offline `
+      --fetch-retries=4 `
+      @PlatformArgs `
+      @Packages
 
-  & npm.cmd install `
-    --prefix $HarvestDir `
-    --registry "http://127.0.0.1:$StagingPort" `
-    --cache $NpmCache `
-    --no-audit `
-    --no-fund `
-    --ignore-scripts `
-    @Packages
-
-  if ($LASTEXITCODE -ne 0) {
-    throw "npm install failed with exit code $LASTEXITCODE"
+    if ($LASTEXITCODE -ne 0) {
+      throw "npm install failed for $platform with exit code $LASTEXITCODE"
+    }
   }
 } finally {
   & docker rm -f $ContainerName 2>$null | Out-Null

@@ -113,7 +113,7 @@
   setText(
     "cmd-npm-scoped",
     [
-      `npm config set @astron-team:registry "${urls.npm}"`,
+      `npm config set --location=user "@astron-team:registry=${urls.npm}"`,
       `npm install -g @astron-team/skillhub --registry "${urls.npm}" --no-audit --no-fund`
     ].join("\n")
   );
@@ -121,7 +121,7 @@
   setText(
     "cmd-npm-global",
     [
-      `npm config set registry "${urls.npm}"`,
+      `npm config set --location=user "registry=${urls.npm}" "@astron-team:registry=${urls.npm}"`,
       "npm install -g @astron-team/skillhub --no-audit --no-fund"
     ].join("\n")
   );
@@ -219,6 +219,48 @@
       }
     })
     .catch(() => {});
+
+  const runtimeBase = new URL("./downloads/runtimes/", window.location.href);
+  const browserMirror = new URL("playwright", runtimeBase).href;
+  fetch(new URL("index.json", runtimeBase), { cache: "no-store" })
+    .then((response) => {
+      if (!response.ok) throw new Error("Runtime downloads unavailable");
+      return response.json();
+    })
+    .then((index) => {
+      const list = document.getElementById("runtime-files");
+      for (const file of index.files) {
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(file.path)) continue;
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = new URL(file.path, runtimeBase).href;
+        link.download = file.path;
+        link.textContent = file.title;
+        item.append(link);
+        if (file.bytes >= 1024 * 1024) {
+          item.append(`（${(file.bytes / (1024 * 1024)).toFixed(1)} MiB）`);
+        }
+        list.append(item);
+      }
+      if (index.playwrightVersions.length) {
+        const browserArgs = index.chromiumHeadlessOnly ? "chromium --only-shell" : "chromium";
+        const nodeCommand = `node ./node_modules/playwright/cli.js install ${browserArgs}`;
+        setText("cmd-runtime-win", `$env:PLAYWRIGHT_DOWNLOAD_HOST = '${browserMirror}'\n$env:PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST = $env:PLAYWRIGHT_DOWNLOAD_HOST\nif (Test-Path ./node_modules/playwright/cli.js) {\n  ${nodeCommand}\n} else {\n  python -m playwright install ${browserArgs}\n}`);
+        setText("cmd-runtime-linux", `export PLAYWRIGHT_DOWNLOAD_HOST='${browserMirror}'\nexport PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST="$PLAYWRIGHT_DOWNLOAD_HOST"\nif [ -f ./node_modules/playwright/cli.js ]; then\n  ${nodeCommand}\nelse\n  python3 -m playwright install ${browserArgs}\nfi`);
+        const mode = index.chromiumHeadlessOnly ? " Chromium Headless Shell" : " Chromium";
+        const platforms = index.playwrightPlatforms.join("、");
+        setText("runtime-status", `发布批次 ${index.release}。浏览器镜像提供 Playwright ${index.playwrightVersions.join("、")} 的${mode}（${platforms}）。`);
+        document.querySelector('[data-tab="runtime-win"]').hidden = !index.playwrightPlatforms.includes("Windows x64");
+        const linuxTab = document.querySelector('[data-tab="runtime-linux"]');
+        linuxTab.hidden = !index.playwrightPlatforms.includes("Linux x64");
+        if (index.playwrightPlatforms[0] === "Linux x64") activateTab("runtime-linux");
+      } else {
+        document.getElementById("runtime-playwright").hidden = true;
+        setText("runtime-status", `发布批次 ${index.release}。`);
+      }
+      document.getElementById("runtime-downloads").hidden = false;
+    })
+    .catch(() => setText("runtime-status", "本站尚未导入离线安装包。请联系平台管理员。"));
 
   // Light / dark theme toggle
   const toggleBtn = document.getElementById("theme-toggle");

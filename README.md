@@ -111,7 +111,7 @@ powershell -ExecutionPolicy Bypass -File .\online\export-bundle.ps1
 This creates `dist/skillhub-offline-bundle-v0.2.29/` containing:
 - `docker-images-v0.2.29.tar.gz` — all 7 pinned container images (including `verdaccio:6` and `pypiserver:v2.3.2`)
 - `verdaccio-storage-full.tar.gz` — pre-warmed offline npm mirror storage (`@astron-team/skillhub` + dependencies)
-- `pypi-packages-full.tar.gz` — multi-platform offline Python wheels (`win_amd64` + `manylinux2014_x86_64` × Python 3.12 / 3.13)
+- `pypi-packages-full.tar.gz` — offline wheels for Python 3.12/3.13 on Windows x64 and Linux x64 (glibc 2.28+)
 - `skill-marketplace-files.tar.gz` — deployment manifests, scripts, docs, and seed skills
 - `MANIFEST.txt` & `SHA256SUMS.txt`
 
@@ -208,6 +208,7 @@ Instead of exporting and importing Skills one by one, track all desired GitHub S
    powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1
    ```
    Output: `dist/skillhub-batch-delta-YYYYMMDD-HHMMSS.tar.gz` (+ `.sha256`).
+   Archive names and SkillHub versions use Asia/Shanghai time (UTC+8). Versions use three numeric SemVer components, `YYYYMMDD.HHMMSS.milliseconds`. For example, `20261209.91308.42` means 2026-12-09 09:13:08.042. SemVer omits leading zeroes from the time and milliseconds. Single Skills and Suites in a batch share its version, and the manifest records their upstream commits.
 
 2. **Intranet Ubuntu server** — transfer that single `.tar.gz` and run ONE idempotent command (or hand it to your intranet Coding Agent with [`docs/agent-import-batch-delta.md`](./docs/agent-import-batch-delta.md)):
    ```bash
@@ -290,7 +291,7 @@ Whenever new npm packages (CLI updates, MCP servers) or Python libraries (Skill 
 │   └── adr/                              # Architecture Decision Records (0001-0003)
 ├── .github/workflows/ci.yml       # Automated syntax, Compose & desensitization CI
 ├── CHANGELOG.md                   # Release history
-├── VERSION                        # Current release version (0.3.2)
+├── VERSION                        # Current marketplace release version
 └── GLOSSARY.md                    # Ubiquitous domain language
 ```
 

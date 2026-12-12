@@ -1,0 +1,432 @@
+{
+    "format":  1,
+    "generatedAt":  "2026-12-11T10:04:10Z",
+    "title":  {
+                  "zh":  "内网 DSH 插件市场",
+                  "en":  "Intranet DSH Plugin Market"
+              },
+    "description":  {
+                        "zh":  "纯内网离线同步的 DeepSeek Harness (DSH) 插件目录，包体由内网 Verdaccio 镜像提供。",
+                        "en":  "Air-gapped DeepSeek Harness (DSH) plugin catalog backed by the intranet Verdaccio npm mirror."
+                    },
+    "metadata":  {
+                     "categories":  {
+                                        "browser":  {
+                                                        "title":  {
+                                                                      "zh":  "浏览器控制",
+                                                                      "en":  "Browser"
+                                                                  }
+                                                    },
+                                        "context":  {
+                                                        "title":  {
+                                                                      "zh":  "上下文与会话",
+                                                                      "en":  "Context \u0026 Session"
+                                                                  }
+                                                    },
+                                        "ecosystem":  {
+                                                          "title":  {
+                                                                        "zh":  "MCP 与技能管理",
+                                                                        "en":  "MCP \u0026 Skills"
+                                                                    }
+                                                      },
+                                        "multi-agent":  {
+                                                            "title":  {
+                                                                          "zh":  "多智能体协作",
+                                                                          "en":  "Multi-Agent"
+                                                                      }
+                                                        },
+                                        "design":  {
+                                                       "title":  {
+                                                                     "zh":  "设计与排版",
+                                                                     "en":  "Design \u0026 Layout"
+                                                                 }
+                                                   }
+                                    },
+                     "labels":  {
+                                    "recommended":  {
+                                                        "title":  {
+                                                                      "zh":  "推荐",
+                                                                      "en":  "Recommended"
+                                                                  }
+                                                    },
+                                    "intranet-ready":  {
+                                                           "title":  {
+                                                                         "zh":  "内网可用",
+                                                                         "en":  "Intranet Ready"
+                                                                     }
+                                                       },
+                                    "check-compat":  {
+                                                         "title":  {
+                                                                       "zh":  "注意版本兼容",
+                                                                       "en":  "Check DSH Version"
+                                                                   }
+                                                     }
+                                }
+                 },
+    "plugins":  [
+                    {
+                        "name":  "dsh-browser-cdp",
+                        "title":  {
+                                      "zh":  "浏览器 CDP 控制",
+                                      "en":  "DSH Browser CDP"
+                                  },
+                        "description":  {
+                                            "zh":  "通过 Chrome DevTools Protocol (CDP) 驱动或附着本机运行中的 Chrome / Edge / Brave，提供 35 个按需加载的 bcdp_* 浏览器工具与实时监控面板。",
+                                            "en":  "Visible agent browser for DSH over CDP: attach to running Chrome/Edge/Brave with lazy-injected bcdp_* tools and a realtime watch panel."
+                                        },
+                        "metadata":  {
+                                         "category":  "browser",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "browser",
+                                         "cdp",
+                                         "chrome",
+                                         "edge",
+                                         "automation"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "1.27.8",
+                                             "publishTimestamp":  1796736170,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.1.0-rc.2 \u003c0.3.0-0"
+                                                         }
+                                         }
+                                     ],
+                        "repository":  {
+                                           "url":  "https://github.com/drscrewdriver/dsh-browser-cdp"
+                                       },
+                        "intranetNote":  "内网无需联网下载浏览器，可直接附着本机已安装的 Chrome 或 Edge（开启远程调试端口）。"
+                    },
+                    {
+                        "name":  "dsh-context",
+                        "title":  {
+                                      "zh":  "上下文洞察与管理",
+                                      "en":  "DSH Context"
+                                  },
+                        "description":  {
+                                            "zh":  "提供上下文仪表盘与 /context 命令，可视化分析当前对话的 Token 构成、工具占用与上下文演化趋势。",
+                                            "en":  "Context insight and management plugin with dashboard and /context command to inspect token composition and evolution."
+                                        },
+                        "metadata":  {
+                                         "category":  "context",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "context",
+                                         "token",
+                                         "dashboard",
+                                         "inspect"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.92.0",
+                                             "publishTimestamp":  1796793415,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.2.0-rc.2 || \u003e=0.2.1-rc.2 || \u003e=0.2.2-rc.1 || \u003e=0.2.3-alpha.4"
+                                                         }
+                                         }
+                                     ],
+                        "author":  "bowenliang123",
+                        "repository":  {
+                                           "url":  "https://github.com/bowenliang123/dsh-context"
+                                       },
+                        "intranetNote":  "纯本地会话分析，纯内网完全可用。"
+                    },
+                    {
+                        "name":  "dsh-archive-manager",
+                        "title":  {
+                                      "zh":  "归档会话管理",
+                                      "en":  "DSH Archive Manager"
+                                  },
+                        "description":  {
+                                            "zh":  "在侧边栏底部提供分组归档会话面板，支持查看、恢复已归档会话以及彻底清理对应 Agent 状态。",
+                                            "en":  "Grouped archive panel in DSH sidebar footer with restore and full agent-teardown delete."
+                                        },
+                        "metadata":  {
+                                         "category":  "context",
+                                         "labels":  [
+                                                        "intranet-ready",
+                                                        "check-compat"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "archive",
+                                         "session",
+                                         "sidebar",
+                                         "history"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "1.1.1",
+                                             "publishTimestamp":  1787008065,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "^0.1.0-rc.6"
+                                                         }
+                                         }
+                                     ],
+                        "repository":  {
+                                           "url":  "https://github.com/Jasonrale/dsh-archive-manager"
+                                       },
+                        "intranetNote":  "该插件声明的 peerDependencies 面向 DSH 0.1.0-rc.6，如使用 0.2.x 桌面版建议先单装验证。"
+                    },
+                    {
+                        "name":  "dsh-rewind-plugin",
+                        "title":  {
+                                      "zh":  "对话与文件回溯",
+                                      "en":  "DSH Rewind"
+                                  },
+                        "description":  {
+                                            "zh":  "支持在当前对话窗口内一键回退到历史节点，并同步恢复对应时刻的工作区文件快照。",
+                                            "en":  "In-window conversation rewind with synchronized workspace file restore."
+                                        },
+                        "metadata":  {
+                                         "category":  "context",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "rewind",
+                                         "checkpoint",
+                                         "undo",
+                                         "restore"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.26.0",
+                                             "publishTimestamp":  1796104085,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.2.2-rc.1 \u003c0.3.0-0"
+                                                         }
+                                         }
+                                     ],
+                        "repository":  {
+                                           "url":  "https://github.com/SiriLee/dsh-rewind"
+                                       },
+                        "intranetNote":  "要求 DSH 桌面版 \u003e= 0.2.2-rc.1，纯本地快照回溯，无外网依赖。"
+                    },
+                    {
+                        "name":  "dsh-btw",
+                        "title":  {
+                                      "zh":  "顺便问一句 (/btw)",
+                                      "en":  "DSH BTW"
+                                  },
+                        "description":  {
+                                            "zh":  "提供 /btw 旁路提问与临时浮窗对话，在不打断主 Agent 任务上下文的前提下快速提问，用完自动清理临时记录。",
+                                            "en":  "Side questions (/btw) and ephemeral temporary chat without interrupting the main agent loop."
+                                        },
+                        "metadata":  {
+                                         "category":  "context",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "btw",
+                                         "side-chat",
+                                         "ephemeral",
+                                         "quick-ask"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.1.3",
+                                             "publishTimestamp":  1795958882,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.1.0"
+                                                         }
+                                         }
+                                     ],
+                        "author":  "iluluyu",
+                        "repository":  {
+                                           "url":  "https://github.com/iluluyu/dsh-btw"
+                                       },
+                        "intranetNote":  "纯前端与本地会话增强，纯内网完全可用。"
+                    },
+                    {
+                        "name":  "dsh-mcp-panel",
+                        "title":  {
+                                      "zh":  "MCP 管理控制台",
+                                      "en":  "DSH MCP Panel"
+                                  },
+                        "description":  {
+                                            "zh":  "官方 MCP 客户端的可视化管理面板：提供 /mcp 健康诊断、工具试调以及 Settings 中的 MCP Server 增删改与自动备份。",
+                                            "en":  "MCP management console with /mcp health diagnostics, trial calls, and Settings CRUD with automatic backups."
+                                        },
+                        "metadata":  {
+                                         "category":  "ecosystem",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "mcp",
+                                         "panel",
+                                         "diagnostics",
+                                         "settings"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.6.36",
+                                             "publishTimestamp":  1795519479,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.2.0-0 \u003c0.4.0-0"
+                                                         }
+                                         }
+                                     ],
+                        "author":  "PerryLink",
+                        "repository":  {
+                                           "url":  "https://github.com/PerryLink/dsh-mcp-panel"
+                                       },
+                        "intranetNote":  "适合统一管理内网 MCP Server（如 nocodb-mcp 等），要求 DSH \u003e= 0.2.0。"
+                    },
+                    {
+                        "name":  "dsh-synapse",
+                        "title":  {
+                                      "zh":  "非线性可视化对话画布 (Synapse)",
+                                      "en":  "DSH Synapse"
+                                  },
+                        "description":  {
+                                            "zh":  "为 DeepSeek Harness 提供可视化的非线性对话工作区，支持分支探索、节点对照与思维图谱式会话管理。",
+                                            "en":  "A visual, non-linear conversation workspace plugin for DeepSeek Harness."
+                                        },
+                        "metadata":  {
+                                         "category":  "context",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "synapse",
+                                         "canvas",
+                                         "branch",
+                                         "graph",
+                                         "workspace"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.5.13",
+                                             "publishTimestamp":  1795974593,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        }
+                                         }
+                                     ],
+                        "intranetNote":  "纯本地可视化画布插件，无外网依赖，要求 Node \u003e= 22.19.0。"
+                    },
+                    {
+                        "name":  "@nanmicoder/dsh-agent-teams",
+                        "title":  {
+                                      "zh":  "多智能体团队协作 (Agent Teams)",
+                                      "en":  "DSH Agent Teams"
+                                  },
+                        "description":  {
+                                            "zh":  "自然语言驱动的多智能体团队协作插件：支持队长/成员分工、带依赖关系的任务板、成员通信与右侧栏树状实时监控。",
+                                            "en":  "Multi-agent team collaboration (captain, members, tasks with dependencies, messaging) with a tree monitor in the web GUI."
+                                        },
+                        "metadata":  {
+                                         "category":  "multi-agent",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "agent-teams",
+                                         "multi-agent",
+                                         "subagent",
+                                         "dag",
+                                         "collaboration"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.1.33",
+                                             "publishTimestamp":  1796810645,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.1.2-alpha.2"
+                                                         }
+                                         }
+                                     ],
+                        "author":  "程序员阿江",
+                        "repository":  {
+                                           "url":  "https://github.com/NanmiCoder/dsh-agent-teams"
+                                       },
+                        "intranetNote":  "注意 npm 包名为带作用域的 @nanmicoder/dsh-agent-teams；支持 DSH \u003e= 0.1.2-alpha.2，纯内网可用。"
+                    },
+                    {
+                        "name":  "dsh-guizang-design",
+                        "title":  {
+                                      "zh":  "歸藏设计 (Guizang Design)",
+                                      "en":  "Guizang Design"
+                                  },
+                        "description":  {
+                                            "zh":  "歸藏设计 DeepSeek Harness 插件：内置网页 PPT、图文卡片、网页排版、去 AI 味四个 Skill 与一套设计系统，配套展示库可一键复用同风格。",
+                                            "en":  "Design system \u0026 4 skills (web PPT, image cards, web typography, de-AI-fying) with a reusable gallery for DeepSeek Harness."
+                                        },
+                        "metadata":  {
+                                         "category":  "design",
+                                         "labels":  [
+                                                        "recommended",
+                                                        "intranet-ready"
+                                                    ]
+                                     },
+                        "keywords":  [
+                                         "design",
+                                         "ppt",
+                                         "typography",
+                                         "card",
+                                         "guizang",
+                                         "skills"
+                                     ],
+                        "versions":  [
+                                         {
+                                             "version":  "0.1.4",
+                                             "publishTimestamp":  1793866001,
+                                             "source":  {
+                                                            "type":  "npm"
+                                                        },
+                                             "engines":  {
+                                                             "dsh":  "\u003e=0.2.1-rc.2 \u003c0.3.0"
+                                                         }
+                                         }
+                                     ],
+                        "author":  "op7418",
+                        "repository":  {
+                                           "url":  "https://github.com/op7418/dsh-guizang-design"
+                                       },
+                        "intranetNote":  "要求 DSH \u003e= 0.2.1-rc.2 \u003c 0.3.0；导出 PPT/图文卡片依赖本机已安装的 Chrome 或 Edge（无需联网下载浏览器）。"
+                    }
+                ]
+}

@@ -1,6 +1,7 @@
 services:
   skill-scanner:
     image: ${SKILLHUB_SCANNER_IMAGE:-ghcr.io/iflytek/skillhub-scanner}:${SKILLHUB_VERSION:-v0.2.29}
+    command: ["uvicorn", "marketplace_scanner_app:app", "--host", "0.0.0.0", "--port", "8000"]
     restart: unless-stopped
     environment:
       SKILL_SCANNER_LLM_API_KEY: ${SKILL_SCANNER_LLM_API_KEY:-}
@@ -14,6 +15,12 @@ services:
       REQUESTS_CA_BUNDLE: ${SCANNER_SSL_CERT_FILE:-}
     volumes:
       - ./certs:/etc/skillhub/certs:ro
+      - type: bind
+        source: ./scanner/marketplace_scanner_app.py
+        target: /app/marketplace_scanner_app.py
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
       interval: 10s

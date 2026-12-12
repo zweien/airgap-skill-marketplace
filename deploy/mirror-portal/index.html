@@ -15,7 +15,9 @@
       </div>
       <nav class="nav">
         <a href="#mirrors">镜像源列表</a>
+        <a href="./dsh-market/">DSH 插件市场</a>
         <a href="#onboarding">一键初始化</a>
+        <a href="#runtimes">离线安装包</a>
         <a href="#manual">手动配置指南</a>
         <a href="#skills-cli">SkillHub 常用命令</a>
         <a href="#faq">常见问题</a>
@@ -30,6 +32,7 @@
       <p id="hero-subtitle">纯离线 Agent Skill 市场、npm (Verdaccio) 与 PyPI (pypiserver) 统一接入导航</p>
       <div class="hero-actions">
         <a id="hero-skillhub-link" class="btn btn-white" href="#" target="_blank" rel="noopener">打开 SkillHub 市场 ↗</a>
+        <a class="btn btn-ghost" href="./dsh-market/">打开 DSH 插件市场</a>
         <a class="btn btn-ghost" href="#onboarding">3 分钟客户端一键初始化</a>
         <a class="btn btn-ghost" href="#manual">查看 npm / pip 镜像配置</a>
       </div>
@@ -123,6 +126,12 @@
               <td class="mono" data-url="pypi"></td>
               <td><a href="#manual" data-jump-tab="manual-pip">使用帮助</a></td>
             </tr>
+            <tr>
+              <td><strong>DSH 插件市场</strong></td>
+              <td>DeepSeek Harness 桌面版 / CLI</td>
+              <td class="mono"><code>/dsh-market/</code>（索引：<code>/dsh-market/index.json</code>）</td>
+              <td><a href="./dsh-market/">打开插件市场</a></td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -174,6 +183,38 @@
       </div>
     </section>
 
+    <section id="runtimes" class="section">
+      <div class="section-header">
+        <h2>Skill 运行组件离线下载</h2>
+        <span class="section-sub">浏览器、视频导出和 Office 预览所需的本机组件</span>
+      </div>
+      <div class="panel">
+        <p id="runtime-status" role="status">正在检查离线安装包…</p>
+        <div id="runtime-downloads" hidden>
+          <ul id="runtime-files"></ul>
+          <div id="runtime-playwright">
+            <p>先通过内网 npm 或 PyPI 安装页面所列的 Playwright 版本。Node.js 用户在项目目录执行，Python 用户先激活对应的环境。下载源仅在当前终端生效。</p>
+            <div class="tabs" data-tab-group="runtime">
+              <button class="tab-btn active" data-tab="runtime-win" type="button">Windows PowerShell</button>
+              <button class="tab-btn" data-tab="runtime-linux" type="button">Linux Bash</button>
+            </div>
+            <div id="runtime-win" class="tab-pane active">
+              <div class="code-block">
+                <button class="copy-btn" type="button">复制</button>
+                <pre id="cmd-runtime-win"></pre>
+              </div>
+            </div>
+            <div id="runtime-linux" class="tab-pane">
+              <div class="code-block">
+                <button class="copy-btn" type="button">复制</button>
+                <pre id="cmd-runtime-linux"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 3. Manual Mirror Config -->
     <section id="manual" class="section">
       <div class="section-header">
@@ -205,15 +246,15 @@
         </div>
 
         <div id="manual-npm" class="tab-pane">
-          <p style="margin:0 0 6px;font-size:14px;"><strong>方式 1（推荐）：仅将 <code>@astron-team</code> 作用域指向内网 Verdaccio 并安装 CLI：</strong></p>
-          <div class="code-block">
-            <button class="copy-btn" type="button">复制</button>
-            <pre id="cmd-npm-scoped"></pre>
-          </div>
-          <p style="margin:0 0 6px;font-size:14px;"><strong>方式 2：将整个全局 npm 源切到内网 Verdaccio：</strong></p>
+          <p style="margin:0 0 6px;font-size:14px;"><strong>纯内网机器（推荐）</strong> 将当前用户的默认 npm 源和 <code>@astron-team</code> 源设为 Verdaccio。</p>
           <div class="code-block">
             <button class="copy-btn" type="button">复制</button>
             <pre id="cmd-npm-global"></pre>
+          </div>
+          <p style="margin:0 0 6px;font-size:14px;"><strong>内外网混用的机器</strong> 保存 <code>@astron-team</code> 的镜像地址，并在安装 CLI 时显式指定本次使用的默认源。</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button">复制</button>
+            <pre id="cmd-npm-scoped"></pre>
           </div>
         </div>
       </div>

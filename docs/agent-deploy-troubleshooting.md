@@ -95,7 +95,7 @@ Consult this file **only** when a completion criterion in [`docs/agent-deploy-ru
   ```
 - **Fix**:
   - **Stale cache**: Ensure `deploy/docker-compose.yml` launches `pypiserver` with `--backend simple-dir` (not the default `cached-dir` auto backend) and run `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d pypiserver` (or `restart pypiserver`).
-  - **Missing Python version/platform**: Ensure the online harvest matrix covers the target Python minor version (default `3.12, 3.13` × `win_amd64, manylinux2014_x86_64`) and re-run `online/sync-deps.{ps1,sh}` → `./deploy/scripts/import-deps.sh`.
+  - For a missing Python version or platform, check the harvest matrix. By default it covers Python 3.12 and 3.13 on Windows x64 and Linux x64 with glibc 2.28 or later. Re-run `online/sync-deps.{ps1,sh}` and import the resulting archive with `./deploy/scripts/import-deps.sh`.
 
 ---
 
@@ -107,7 +107,7 @@ Consult this file **only** when a completion criterion in [`docs/agent-deploy-ru
   ```
 - **Common causes & fixes**:
   - **`Package validation failed: Too many files: more than 100`**: Set `SKILLHUB_PUBLISH_MAX_FILE_COUNT=20000` in `deploy/docker-compose.yml` / `deploy/.env` and recreate `server`.
-  - **`skill-scanner` logs HTTP 400 on >500-file Skills (e.g. `ppt-master`)**: Upstream `skill-scanner` hardcodes `MAX_ZIP_ENTRIES = 500`. Admin-published Skills still become `PUBLISHED` and downloadable; verify via `GET /api/v1/skills/global/<slug>` rather than rolling back.
+  - **`skill-scanner` logs an HTTP 400 ZIP entry limit for a package with at most 20,000 entries**. Sync `deploy/docker-compose.yml` and `deploy/scanner/marketplace_scanner_app.py`, then recreate the scanner with `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --no-deps --force-recreate skill-scanner`. The packaged scanner entry point accepts up to 20,000 ZIP entries.
   - **HTTP `429 Too Many Requests` during batch or large Suite imports**: Set `SKILLHUB_RATELIMIT_CATEGORIES_PUBLISH_AUTHENTICATED=120` in `deploy/docker-compose.yml` / `deploy/.env` and recreate `server`. Latest `import-batch-delta.sh` and `import-suite-bundle.sh` also back off 10s and retry automatically.
   - **`Suite Bundle confirmation is disabled`**: Confirm `SKILLHUB_SUITE_BUNDLE_CONFIRMATION_ENABLED=true` and `SKILLHUB_SUITE_REVIEW_WRITES_ENABLED=true` in `deploy/.env`, then recreate `server`.
   - **`Target Suite coordinate already exists`**: Use `./deploy/scripts/import-batch-delta.sh` (which auto-adapts `SUITE.yaml` from `CREATE` to `UPDATE` with the live `baseVersion`), or repackage with `-Mode UPDATE -BaseVersion <prev>`.

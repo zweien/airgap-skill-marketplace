@@ -24,3 +24,42 @@ beautifulsoup4>=4.12.0
 curl_cffi>=0.7.0
 google-genai>=1.0.0
 flask>=3.0.0
+
+# Office documents, legacy .xls/.doc helpers, PDF tables & Markdown conversion
+markitdown
+pymupdf4llm
+markdown
+docxtpl
+xlrd
+xlwt
+pandas
+tabulate
+chardet
+pypdf
+pdfplumber
+reportlab
+olefile
+
+# Huashu Art Motion (Python render, QA, font subsetting and audio tools)
+playwright
+uv
+opencv-python-headless
+fonttools
+scipy
+soundfile
+
+# Nuwa's optional YouTube subtitle helper
+yt-dlp[default]
+
+# Architecture & technical diagram skills (diagram-design, excalidraw-diagram-skill,
+# guage-svg-gen, figure-studio, drawio-skill, fireworks-tech-graph)
+# Core packages (Pillow, numpy, matplotlib, PyYAML, playwright, uv) are already listed above;
+# cairosvg is an optional high-fidelity SVG rasterizer for guage-svg-gen (when libcairo is present).
+cairosvg>=2.7.1
+
+# Optional archify C/C++ analysis. Includes both the Python bindings and libclang.
+libclang==18.1.1
+
+# Auto-discovered from ppt-master
+PyMuPDF>=1.23.0
+openpyxl>=3.1.0

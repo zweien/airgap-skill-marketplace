@@ -12,7 +12,7 @@ auth:
 uplinks:
   npmjs:
     url: https://registry.npmjs.org/
-    timeout: 60s
+    timeout: 120s
     maxage: 2m
     max_fails: 5
   # Optional China mirror fallback (uncomment if npmjs.org is slow):

@@ -52,12 +52,16 @@ pkgs = sorted(
     and any(p.parent.glob("*.tgz"))
 )
 db_path = s / ".verdaccio-db.json"
-db = {"list": [], "secret": ""}
+db = {"list": []}
 if db_path.is_file():
     try:
-        db = json.loads(db_path.read_text(encoding="utf-8"))
+        loaded = json.loads(db_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            db = loaded
     except Exception:
         pass
+if not db.get("secret"):
+    db.pop("secret", None)
 db["list"] = pkgs
 db_path.write_text(json.dumps(db) + "\n", encoding="utf-8")
 print(f"==> Indexed {len(pkgs)} npm package(s) in .verdaccio-db.json for Verdaccio Web UI.")
@@ -65,8 +69,12 @@ PY
 fi
 
 # Verdaccio container runs as uid 10001:65533; ensure readability/writability.
-chmod -R a+rX "${STORAGE_DIR}" 2>/dev/null || true
-chown -R 10001:65533 "${STORAGE_DIR}" 2>/dev/null || true
+if chown -R 10001:65533 "${STORAGE_DIR}" 2>/dev/null; then
+  chmod -R u+rwX,go+rX "${STORAGE_DIR}" 2>/dev/null || true
+else
+  # Non-root execution cannot chown to 10001; grant group/other write so uid 10001 can write .verdaccio-db.json.
+  chmod -R a+rwX "${STORAGE_DIR}" 2>/dev/null || true
+fi
 
 if [[ "${VERDACCIO_RUNNING}" == "true" ]]; then
   echo "==> Restarting intranet Verdaccio..."

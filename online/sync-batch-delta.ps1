@@ -30,6 +30,10 @@
 
   # Force full re-pack of all catalog entries (and optionally all deps with -FullDeps)
   powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1 -Force
+
+.EXAMPLE
+  # Reuse an already harvested npm/PyPI transfer archive
+  powershell -ExecutionPolicy Bypass -File .\online\sync-batch-delta.ps1 -DepsArchive .\dist\deps-full.tar.gz
 #>
 [CmdletBinding()]
 param(
@@ -46,6 +50,7 @@ param(
   [switch]$SkipDeps,
   [switch]$RefreshDeps,
   [switch]$FullDeps,
+  [string]$DepsArchive = "",
   [string]$Output = ""
 )
 
@@ -97,48 +102,48 @@ function Normalize-Pep503Name {
   return ""
 }
 
-function Read-SkillFrontmatterInfo {
+function Read-SkillName {
   param([string]$SkillMdPath)
   $text = [System.IO.File]::ReadAllText($SkillMdPath, [System.Text.Encoding]::UTF8) -replace "`r`n", "`n"
   $name = ""
-  $version = ""
   if ($text -match '(?s)^---\n(.*?)\n---') {
     $fm = $Matches[1]
     if ($fm -match '(?m)^name:\s*["'']?([^"'':\r\n#]+)["'']?') {
       $name = $Matches[1].Trim()
     }
-    if ($fm -match '(?m)^\s*version:\s*["'']?([0-9A-Za-z][0-9A-Za-z.+\-_]*)["'']?') {
-      $version = $Matches[1].Trim()
-    }
   }
-  return @{ Name = $name; Version = $version }
+  return $name
 }
 
 function Pack-SingleSkillZip {
-  param([string]$SourceDir, [string]$OutZip, [string]$OverrideVersion = "")
+  param([string]$SourceDir, [string]$OutZip, [string]$OverrideVersion, [string]$RepoRoot)
   $resolvedSrc = (Resolve-Path $SourceDir).Path.TrimEnd('\', '/')
   if (Test-Path $OutZip) { Remove-Item -Force $OutZip }
   $zip = [System.IO.Compression.ZipFile]::Open($OutZip, [System.IO.Compression.ZipArchiveMode]::Create)
   try {
-    $files = Get-ChildItem -Path $resolvedSrc -Recurse -File
+    $fileCount = 0
+    $files = Get-ChildItem -LiteralPath $resolvedSrc -Recurse -File
     foreach ($f in $files) {
       $rel = $f.FullName.Substring($resolvedSrc.Length + 1).Replace('\', '/')
       # Skip VCS / OS / installer junk files
       if ($rel -match '(^|/)\.git(/|$)' -or $rel -match '(^|/)\.skillhub(/|$)' -or $rel -match '(^|/)__pycache__(/|$)' -or $rel -match '(^|/)\.DS_Store$') {
         continue
       }
+      $fileCount++
       if (-not [string]::IsNullOrWhiteSpace($OverrideVersion) -and $rel -eq "SKILL.md") {
         $rawMd = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8) -replace "`r`n", "`n"
-        if ($rawMd -match '(?s)^(---\n)(.*?)(\n---\n.*)$') {
+        if ($rawMd -match '(?s)^(---\n)(.*?)(\n---[ \t]*(?:\n.*|$))$') {
           $fmHead = $Matches[1]
           $fmBody = $Matches[2]
           $fmTail = $Matches[3]
-          if ($fmBody -match '(?m)^(\s*version:\s*)(["'']?)[^"'':\r\n#]+(["'']?)\s*$') {
-            $fmBody = [regex]::Replace($fmBody, '(?m)^(\s*version:\s*)(["'']?)[^"'':\r\n#]+(["'']?)\s*$', "`${1}`"$OverrideVersion`"")
+          if ($fmBody -match '(?m)^version:[^\n]*') {
+            $fmBody = [regex]::Replace($fmBody, '(?m)^version:[^\n]*', ('version: "{0}"' -f $OverrideVersion))
           } else {
             $fmBody = $fmBody + "`nversion: `"$OverrideVersion`""
           }
           $rawMd = $fmHead + $fmBody + $fmTail
+        } else {
+          throw "Invalid SKILL.md frontmatter in $resolvedSrc"
         }
         $entry = $zip.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
         $stream = $entry.Open()
@@ -154,6 +159,15 @@ function Pack-SingleSkillZip {
         $zip, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal
       ) | Out-Null
     }
+    $license = Join-Path $RepoRoot "LICENSE"
+    if ($resolvedSrc -ne $RepoRoot -and (Test-Path -LiteralPath $license -PathType Leaf) -and
+        -not (Test-Path -LiteralPath (Join-Path $resolvedSrc "LICENSE"))) {
+      [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+        $zip, $license, "LICENSE", [System.IO.Compression.CompressionLevel]::Optimal
+      ) | Out-Null
+      $fileCount++
+    }
+    return $fileCount
   } finally {
     $zip.Dispose()
   }
@@ -422,8 +436,10 @@ if ($Entries.Count -eq 0) {
   return
 }
 
-$Timestamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss")
-$DateTag = (Get-Date).ToUniversalTime().ToString("yyyyMMdd")
+$BatchTime = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromHours(8))
+$Timestamp = $BatchTime.ToString("yyyyMMdd-HHmmss")
+# Numeric SemVer components cannot contain leading zeroes.
+$BatchVersion = '{0}.{1}.{2}' -f $BatchTime.ToString("yyyyMMdd"), [int]$BatchTime.ToString("HHmmss"), $BatchTime.Millisecond
 $TmpBatch = Join-Path ([System.IO.Path]::GetTempPath()) "airgap-batch-delta-$PID"
 New-Item -ItemType Directory -Force -Path $TmpBatch, (Join-Path $TmpBatch "skills"), (Join-Path $TmpBatch "suites") | Out-Null
 
@@ -457,18 +473,32 @@ try {
       Write-Host "==> [Git] $src ($branchLabel, subpath='$($item.Subpath)') ..."
 
       $useSparse = (-not [string]::IsNullOrWhiteSpace($item.Subpath) -and $item.Subpath -ne ".")
+      function Invoke-GitRetry {
+        param([string[]]$GitArgs, [int]$MaxAttempts = 4, [string]$CleanDirOnFail = "")
+        for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+          & git @GitArgs
+          if ($LASTEXITCODE -eq 0) { return }
+          if ($attempt -lt $MaxAttempts) {
+            Write-Warning "git failed (attempt $attempt/$MaxAttempts, exit $LASTEXITCODE); retrying in 3s..."
+            if ($CleanDirOnFail -and (Test-Path $CleanDirOnFail)) {
+              Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $CleanDirOnFail
+            }
+            Start-Sleep -Seconds 3
+          }
+        }
+        throw "git command failed after $MaxAttempts attempts: git $($GitArgs -join ' ')"
+      }
+
       if (Test-Path (Join-Path $repoDir ".git")) {
         if ($useSparse) {
           & git -C $repoDir sparse-checkout set $item.Subpath 2>$null
         }
         if ([string]::IsNullOrWhiteSpace($item.Branch)) {
-          & git -C $repoDir fetch --depth 1 origin
-          if ($LASTEXITCODE -ne 0) { throw "git fetch failed for $src" }
+          Invoke-GitRetry -GitArgs @("-C", $repoDir, "fetch", "--depth", "1", "origin")
           & git -C $repoDir checkout -f FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw "git checkout FETCH_HEAD failed for $src" }
         } else {
-          & git -C $repoDir fetch --depth 1 origin $item.Branch
-          if ($LASTEXITCODE -ne 0) { throw "git fetch failed for $src ($($item.Branch))" }
+          Invoke-GitRetry -GitArgs @("-C", $repoDir, "fetch", "--depth", "1", "origin", $item.Branch)
           & git -C $repoDir checkout -B $item.Branch "origin/$($item.Branch)"
           if ($LASTEXITCODE -ne 0) { throw "git checkout failed for $src ($($item.Branch))" }
         }
@@ -482,11 +512,9 @@ try {
           $cloneArgs += @("--branch", $item.Branch)
         }
         $cloneArgs += @($src, $repoDir)
-        & git @cloneArgs
-        if ($LASTEXITCODE -ne 0) { throw "git clone failed for $src" }
+        Invoke-GitRetry -GitArgs $cloneArgs -CleanDirOnFail $repoDir
         if ($useSparse) {
-          & git -C $repoDir sparse-checkout set $item.Subpath
-          if ($LASTEXITCODE -ne 0) { throw "git sparse-checkout set failed for $src ($($item.Subpath))" }
+          Invoke-GitRetry -GitArgs @("-C", $repoDir, "sparse-checkout", "set", $item.Subpath)
         }
       }
       $currentSha = (& git -C $repoDir rev-parse HEAD).Trim()
@@ -506,18 +534,10 @@ try {
     $layout = Discover-SkillLayout -BaseDir $localBase -ExplicitSubpath $item.Subpath
     $kind = $layout.Kind
     $resolvedSlug = $item.Slug
-    $skillVersion = "1.0.${DateTag}-g${shortSha}"
-    $overrideSkillVer = ""
-
     if ($kind -eq "skill") {
-      $fm = Read-SkillFrontmatterInfo -SkillMdPath (Join-Path $layout.Path "SKILL.md")
+      $skillName = Read-SkillName -SkillMdPath (Join-Path $layout.Path "SKILL.md")
       if ([string]::IsNullOrWhiteSpace($resolvedSlug)) {
-        $resolvedSlug = if (-not [string]::IsNullOrWhiteSpace($fm.Name)) { $fm.Name } else { Sanitize-Slug (Split-Path -Leaf $layout.Path) }
-      }
-      if (-not [string]::IsNullOrWhiteSpace($fm.Version)) {
-        $skillVersion = $fm.Version
-      } else {
-        $overrideSkillVer = $skillVersion
+        $resolvedSlug = if (-not [string]::IsNullOrWhiteSpace($skillName)) { $skillName } else { Sanitize-Slug (Split-Path -Leaf $layout.Path) }
       }
     } else {
       if ([string]::IsNullOrWhiteSpace($resolvedSlug)) {
@@ -526,24 +546,21 @@ try {
     }
 
     $stateKey = "$($item.Namespace)/${resolvedSlug}"
-    $prevSha = if ($State.ContainsKey($stateKey)) { [string]$State[$stateKey].sha } else { "" }
-    $prevVer = if ($State.ContainsKey($stateKey)) { [string]$State[$stateKey].version } else { "" }
-    $statusTag = if ([string]::IsNullOrWhiteSpace($prevSha)) { "NEW" } elseif ($prevSha -ne $currentSha) { "UPDATED" } else { "UNCHANGED" }
-
-    # Prevent silent intranet [SKIP] when upstream commits change without bumping SKILL.md version
-    if ($kind -eq "skill" -and $statusTag -eq "UPDATED" -and $prevVer -eq $skillVersion) {
-      $skillVersion = "${skillVersion}-g${shortSha}"
-      $overrideSkillVer = $skillVersion
-    }
+    $previous = $State[$stateKey]
+    $prevSha = if ($previous) { [string]$previous.sha } else { "" }
+    $statusTag = if (-not $prevSha) { "NEW" } elseif ($prevSha -ne $currentSha -or $previous.subpath -ne $item.Subpath) {
+      "UPDATED"
+    } else { "UNCHANGED" }
 
     if ($MarkCurrentSynced) {
-      Write-Host "    [MARK] ${stateKey} ($kind, $shortSha, v$skillVersion) recorded as synced."
+      if ($statusTag -eq "UNCHANGED") { continue }
+      Write-Host "    [MARK] ${stateKey} ($kind, $shortSha) recorded as synced."
       $NextState[$stateKey] = @{
         kind     = $kind
         source   = $src
         subpath  = $item.Subpath
         sha      = $currentSha
-        version  = $skillVersion
+        version  = ""
         syncedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
       }
       continue
@@ -555,7 +572,7 @@ try {
     }
 
     $ChangedCount++
-    Write-Host "    [$statusTag] ${stateKey} ($kind @ $shortSha, version=$skillVersion)"
+    Write-Host "    [$statusTag] ${stateKey} ($kind @ $shortSha, version=$BatchVersion)"
 
     if ($DryRun) {
       continue
@@ -577,18 +594,18 @@ try {
     }
 
     if ($kind -eq "skill") {
-      $zipName = "${resolvedSlug}-${skillVersion}-${shortSha}.zip"
+      $zipName = "${resolvedSlug}-${BatchVersion}-${shortSha}.zip"
       $zipRel = "skills/$zipName"
       $zipFull = Join-Path $TmpBatch ($zipRel -replace '/', '\')
       Write-Host "    Packing single Skill ZIP -> $zipRel ..."
-      Pack-SingleSkillZip -SourceDir $layout.Path -OutZip $zipFull -OverrideVersion $overrideSkillVer
-      $fileCount = (Get-ChildItem -Path $layout.Path -Recurse -File | Where-Object { $_.FullName -notmatch '\\\.git\\' }).Count
+      $fileCount = Pack-SingleSkillZip -SourceDir $layout.Path -OutZip $zipFull -OverrideVersion $BatchVersion -RepoRoot $localBase
       $zipSha = (Get-FileHash -Algorithm SHA256 -Path $zipFull).Hash.ToLowerInvariant()
       $ManifestSkills.Add(@{
         namespace  = $item.Namespace
         slug       = $resolvedSlug
-        version    = $skillVersion
+        version    = $BatchVersion
         commit     = $shortSha
+        sourceCommit = $currentSha
         source     = $src
         file       = $zipRel
         fileCount  = $fileCount
@@ -596,7 +613,7 @@ try {
         visibility = "PUBLIC"
       })
     } else {
-      $zipName = "${resolvedSlug}-suite-bundle-${skillVersion}-${shortSha}.zip"
+      $zipName = "${resolvedSlug}-suite-bundle-${BatchVersion}-${shortSha}.zip"
       $zipRel = "suites/$zipName"
       $zipFull = Join-Path $TmpBatch ($zipRel -replace '/', '\')
       Write-Host "    Packing Suite Bundle ZIP -> $zipRel ..."
@@ -604,7 +621,7 @@ try {
         SkillsDir   = $layout.Path
         Namespace   = $item.Namespace
         Slug        = $resolvedSlug
-        Version     = $skillVersion
+        Version     = $BatchVersion
         DisplayName = $resolvedSlug
         Summary     = "Synced from $src ($shortSha)."
         Output      = $zipFull
@@ -613,13 +630,13 @@ try {
         $packArgs["Entry"] = $item.Entry
       }
       & $PackSuiteScript @packArgs
-      if ($LASTEXITCODE -ne 0) { throw "pack-suite-bundle.ps1 failed for $resolvedSlug" }
       $zipSha = (Get-FileHash -Algorithm SHA256 -Path $zipFull).Hash.ToLowerInvariant()
       $ManifestSuites.Add(@{
         namespace = $item.Namespace
         slug      = $resolvedSlug
-        version   = $skillVersion
+        version   = $BatchVersion
         commit    = $shortSha
+        sourceCommit = $currentSha
         source    = $src
         file      = $zipRel
         sha256    = $zipSha
@@ -631,7 +648,7 @@ try {
       source   = $src
       subpath  = $item.Subpath
       sha      = $currentSha
-      version  = $skillVersion
+      version  = $BatchVersion
       syncedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     }
   }
@@ -664,7 +681,16 @@ try {
 
   $depsArchiveRel = ""
   $depsArchiveSha = ""
-  if (-not $SkipDeps) {
+  if ($DepsArchive) {
+    $archiveContents = & tar -tzf $DepsArchive
+    if ($LASTEXITCODE -ne 0 -or -not ($archiveContents -match '^(\./)?DEPS-MANIFEST\.txt$')) {
+      throw "Expected a unified dependency archive generated by sync-deps: $DepsArchive"
+    }
+    $depsArchiveRel = "deps-delta.tar.gz"
+    $depsOut = Join-Path $TmpBatch $depsArchiveRel
+    Copy-Item -LiteralPath $DepsArchive -Destination $depsOut
+    $depsArchiveSha = (Get-FileHash -Algorithm SHA256 -Path $depsOut).Hash.ToLowerInvariant()
+  } elseif (-not $SkipDeps) {
     $runNpm = ($FullDeps -or $RefreshDeps -or $npmChanged)
     $runPypi = ($FullDeps -or $RefreshDeps -or $pypiChanged)
     if (-not $runNpm -and -not $runPypi) {
@@ -709,7 +735,8 @@ try {
   }
   $readmeLines = @(
     "Air-Gapped SkillHub Periodic Batch Delta Archive"
-    "Generated at: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))"
+    "Generated at: $($BatchTime.ToString('yyyy-MM-ddTHH:mm:ss.fffzzz'))"
+    "Batch version: $BatchVersion"
     "Contents: $($ManifestSkills.Count) single skill(s), $($ManifestSuites.Count) suite(s), deps=$(if ($depsArchiveRel) {'yes'} else {'no'})"
     ""
     "Import on the intranet Ubuntu server with ONE command:"
@@ -722,7 +749,8 @@ try {
   $manifestObj = @{
     schemaVersion      = 1
     kind               = "skillhub-batch-delta"
-    createdAt          = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    version            = $BatchVersion
+    createdAt          = $BatchTime.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz")
     skills             = @($ManifestSkills)
     suites             = @($ManifestSuites)
     depsArchive        = $depsArchiveRel

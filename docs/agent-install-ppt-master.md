@@ -12,7 +12,7 @@
 2. **禁止覆盖已有环境配置**：绝对不要覆盖、清空或重写现有的 `deploy/.env` 或 `deploy/oidc.env`。
 3. **密钥脱敏**：读取 `deploy/.env` 中的管理员密码时仅在进程内使用，严禁在终端输出、日志或最终回复中打印明文密码。
 4. **门禁校验**：每一步末尾都有**完成判据（Completion Criterion）**，未通过则立即停止并向操作员报告具体报错，不要盲目跳过。
-5. **已知上游扫描器限制**：`skill-scanner` 上游镜像硬编码了 ZIP 扫描上限 `MAX_ZIP_ENTRIES = 500`，而 `ppt-master` 包含 13,099 个文件（含 12,193 个 SVG 图标），因此后台 `skill-scanner` 日志出现 HTTP 400 属于预期现象。只要管理员发布后 SkillHub API 返回版本状态为 `PUBLISHED` 且可正常下载，即视为成功，不要因此回滚。
+5. **扫描器部署版本**。发布 `ppt-master` 前确认已同步 `deploy/docker-compose.yml` 和 `deploy/scanner/marketplace_scanner_app.py`，并重建 `skill-scanner`。新版扫描器最多可处理 ZIP 包中的 20,000 个文件。
 
 ---
 

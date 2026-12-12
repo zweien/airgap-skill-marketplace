@@ -17,7 +17,7 @@ param(
   [string[]]$ExtraPackages = @(),
   [string]$PackagesFile = "",
   [string[]]$PythonVersions = @("3.12", "3.13"),
-  [string[]]$Platforms = @("win_amd64", "manylinux2014_x86_64"),
+  [string[]]$Platforms = @("win_amd64", "manylinux_2_28_x86_64"),
   [string]$PythonImage = "python:3.12-slim",
   [string]$PipIndexUrl = ""
 )
@@ -67,6 +67,7 @@ if (Test-Path $MarkerFile) {
 
 $TmpWork = Join-Path ([System.IO.Path]::GetTempPath()) "airgap-pypi-harvest-$PID"
 New-Item -ItemType Directory -Force -Path $TmpWork | Out-Null
+$Downloads = @()
 
 try {
   $ReqFile = Join-Path $TmpWork "requirements.txt"
@@ -81,24 +82,44 @@ try {
   $IndexArgs = if (-not [string]::IsNullOrWhiteSpace($PipIndexUrl)) { @("-i", $PipIndexUrl) } else { @() }
 
   foreach ($plat in $Platforms) {
+    $PlatformArgs = @("--platform", $plat)
+    if ($plat -eq "manylinux_2_28_x86_64") {
+      # pip treats explicitly requested manylinux tags as separate platforms.
+      foreach ($minor in 27..17) {
+        $PlatformArgs += @("--platform", "manylinux_2_${minor}_x86_64")
+      }
+      $PlatformArgs += @("--platform", "manylinux2014_x86_64")
+    }
     foreach ($pyVer in $PythonVersions) {
-      Write-Host "  -> Downloading binary wheels for platform=$plat, python=$pyVer ..."
-      & docker run --rm `
-        -v "${StagingDockerPath}:/out" `
-        -v "${TmpDockerPath}:/work:ro" `
-        $PythonImage `
-        pip download `
-          --dest /out `
-          --only-binary=:all: `
-          --platform $plat `
-          --python-version $pyVer `
-          --implementation cp `
-          --no-cache-dir `
-          @IndexArgs `
-          -r /work/requirements.txt
+      $target = "${plat}-${pyVer}"
+      $targetDir = Join-Path $TmpWork $target
+      New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+      $dockerArgs = @(
+        "run", "--rm", "-v", "${TmpDockerPath}:/work:ro", "-v", "${StagingDockerPath}:/previous:ro",
+        "-v", "${TmpDockerPath}/${target}:/out", $PythonImage, "pip", "download", "--dest", "/out",
+        "--find-links", "/previous", "--only-binary=:all:", "--python-version", $pyVer,
+        "--implementation", "cp", "--no-cache-dir", "--timeout", "120", "--retries", "6"
+      ) + $PlatformArgs + $IndexArgs + @("-r", "/work/requirements.txt")
+      Write-Host "  -> Starting binary wheel download for platform=$plat, python=$pyVer ..."
+      $job = Start-Job -Name $target -ArgumentList (,$dockerArgs) -ScriptBlock {
+        param([string[]]$DockerArgs)
+        & docker @DockerArgs
+        if ($LASTEXITCODE -ne 0) { throw "pip download failed (exit code $LASTEXITCODE)" }
+      }
+      $Downloads += @{ Job = $job; Directory = $targetDir }
+    }
+  }
 
-      if ($LASTEXITCODE -ne 0) {
-        throw "pip download failed for platform=$plat, python=$pyVer"
+  foreach ($download in $Downloads) {
+    Receive-Job -Job $download.Job -Wait -ErrorAction Continue
+    if ($download.Job.State -ne "Completed") {
+      throw "pip download failed for $($download.Job.Name)"
+    }
+  }
+  foreach ($download in $Downloads) {
+    foreach ($wheel in Get-ChildItem -LiteralPath $download.Directory -Filter "*.whl" -File) {
+      if (-not (Test-Path -LiteralPath (Join-Path $StagingDir $wheel.Name))) {
+        Move-Item -LiteralPath $wheel.FullName -Destination $StagingDir
       }
     }
   }
@@ -139,5 +160,8 @@ try {
   Write-Host "`nDONE! Exported PyPI archive:"
   Get-Item $Output | Format-Table Name, @{N="SizeMB";E={[math]::Round($_.Length/1MB,2)}}, LastWriteTime
 } finally {
+  foreach ($download in $Downloads) {
+    Remove-Job -Job $download.Job -Force
+  }
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $TmpWork
 }

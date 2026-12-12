@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File .\client\setup-client.ps1 `
   # 若内网使用私有 CA，追加： --ca-cert /etc/ssl/certs/internal-ca.crt
 ```
 
-脚本会自动完成：安装 `@astron-team/skillhub` CLI、配置内网 npm 源与 pip 离线源、持久化 `~/.skillhub/config.json`，并创建通用技能目录 `~/.agents/skills`。
+脚本将当前用户的默认 npm 源和 `@astron-team` 源都设置为指定的 Verdaccio 镜像，再安装 `@astron-team/skillhub` CLI。后续普通 `npm install` 和 `npx` 会使用该镜像。项目 `.npmrc` 或环境变量有优先级更高的配置时，安装脚本会提示检查。脚本还支持配置 pip 离线源，并写入 `~/.skillhub/config.json` 和创建 `~/.agents/skills`。
 
 ---
 

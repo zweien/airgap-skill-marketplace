@@ -11,7 +11,7 @@
 2. **禁止破坏配置**：绝不覆盖或清空现有 `deploy/.env` 和 `deploy/oidc.env`。
 3. **密钥脱敏**：绝不在输出日志或最终回复中打印密码或 Token 明文。
 4. **幂等可重试**：导入脚本自带版本幂等检测（已发布同版本自动跳过），任意步骤报错后修复即可直接重跑。
-5. **已知上游限制**：对于超过 500 个文件的大型 Skill（如含大量 SVG 图标的 `ppt-master`），`skill-scanner` 后台日志可能出现 HTTP 400（上游硬编码 `MAX_ZIP_ENTRIES=500`），只要导入脚本打印 `[OK] ... status=PUBLISHED` 即视为成功。
+5. **大包扫描**。部署配置支持扫描 ZIP 包中的最多 20,000 个文件。旧部署在导入超过 500 个文件的包前，先同步 `deploy/docker-compose.yml` 和 `deploy/scanner/marketplace_scanner_app.py`，再执行 `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --no-deps --force-recreate skill-scanner`。
 
 ---
 

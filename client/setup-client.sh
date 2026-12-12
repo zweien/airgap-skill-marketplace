@@ -4,9 +4,10 @@ set -euo pipefail
 # Intranet developer workstation bootstrap script (macOS / Linux)
 #   1. Verifies Node.js & npm
 #   2. Optionally configures intranet private CA trust (npm cafile + NODE_EXTRA_CA_CERTS)
-#   3. Installs @astron-team/skillhub globally from the intranet Verdaccio Artifact Mirror
-#   4. Persists the intranet SkillHub registry URL in ~/.skillhub/config.json
-#   5. Ensures the universal ~/.agents/skills directory exists
+#   3. Sets the user's default npm registry and @astron-team registry to Verdaccio
+#   4. Installs @astron-team/skillhub globally from Verdaccio
+#   5. Persists the intranet SkillHub registry URL in ~/.skillhub/config.json
+#   6. Ensures the universal ~/.agents/skills directory exists
 #
 # Usage:
 #   ./client/setup-client.sh \
@@ -14,7 +15,6 @@ set -euo pipefail
 #     --npm-registry http://192.0.2.10:14873 \
 #     [--pypi-index-url http://192.0.2.10:18081/simple/] \
 #     [--ca-cert /path/to/internal-ca.crt] \
-#     [--set-global-npm] \
 #     [--cli-version latest]
 
 SKILLHUB_URL="${SKILLHUB_REGISTRY:-}"
@@ -22,7 +22,6 @@ NPM_REGISTRY="${AIRGAP_NPM_REGISTRY:-}"
 PYPI_INDEX_URL="${AIRGAP_PYPI_INDEX_URL:-}"
 CA_CERT="${NODE_EXTRA_CA_CERTS:-}"
 CLI_VERSION="latest"
-SET_GLOBAL_NPM=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -47,7 +46,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --set-global-npm)
-      SET_GLOBAL_NPM=true
+      # Compatibility with existing setup commands. Verdaccio is now the default.
       shift
       ;;
     -h|--help)
@@ -90,12 +89,13 @@ if [[ -n "${CA_CERT}" ]]; then
   echo "      export NODE_EXTRA_CA_CERTS=\"${CA_CERT}\""
 fi
 
-if [[ "${SET_GLOBAL_NPM}" == "true" ]]; then
-  echo "==> Setting global npm registry to ${NPM_REGISTRY}..."
-  npm config set registry "${NPM_REGISTRY}"
-else
-  echo "==> Scoping @astron-team npm registry to ${NPM_REGISTRY}..."
-  npm config set @astron-team:registry "${NPM_REGISTRY}"
+echo "==> Setting the current user's npm registries to ${NPM_REGISTRY}..."
+npm config set --location=user "registry=${NPM_REGISTRY}" "@astron-team:registry=${NPM_REGISTRY}"
+
+EFFECTIVE_REGISTRIES="$(npm config get registry @astron-team:registry)"
+if ! grep -Fxq "registry=${NPM_REGISTRY}" <<< "${EFFECTIVE_REGISTRIES}" ||
+   ! grep -Fxq "@astron-team:registry=${NPM_REGISTRY}" <<< "${EFFECTIVE_REGISTRIES}"; then
+  echo "WARNING: A project or environment override is taking precedence over the user's npm registries. Check the project's .npmrc and npm environment variables." >&2
 fi
 
 echo "==> Installing @astron-team/skillhub@${CLI_VERSION} from ${NPM_REGISTRY}..."

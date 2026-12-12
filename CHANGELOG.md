@@ -3,7 +3,26 @@
 All notable changes to **Air-Gap Skill Marketplace** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and release numbers use [SemVer](https://semver.org/spec/v2.0.0.html) syntax.
+
+## [20261209.70528.203] - 2026-12-09
+
+### Changed
+
+- The SkillHub scanner accepts up to 20,000 files per ZIP upload, matching the marketplace publish limit.
+- The Huashu Art Motion bundle includes the upstream tests and showcase media again.
+
+## [20261209.10253.444] - 2026-12-09
+
+### Added
+
+- Six catalog entries for Nuwa (`huashu-nuwa`), Huashu Design, Huashu Art Motion, Huashu Motion, Darwin Skill, and Huashu Excel, plus their npm and PyPI dependencies.
+
+### Changed
+
+- Batch and tracked GitHub Suite versions use Asia/Shanghai dates and times. Batch manifests record the full source commit.
+- Windows staging harvests npm packages for Windows and Linux x64. Python harvesting supports manylinux wheels through glibc 2.28.
+- The Art Motion archive omits upstream tests and showcase media to stay within the 500-file scanner limit.
 
 ## [0.3.2] - 2026-12-08
 

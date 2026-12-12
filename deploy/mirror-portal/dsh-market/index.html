@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>内网 DSH 插件市场</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="./dsh-market.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <a class="back-link" href="../">← 返回镜像站主页</a>
+        <span>内网 DSH 插件市场</span>
+      </div>
+      <nav class="nav">
+        <a href="#setup">桌面版接入配置</a>
+        <a href="#catalog">插件目录</a>
+        <a href="./index.json" target="_blank" rel="noopener">index.json ↗</a>
+      </nav>
+      <button id="theme-toggle" class="theme-btn" type="button">深色模式</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero market-hero">
+      <h1>内网 DeepSeek Harness (DSH) 插件市场</h1>
+      <p>纯内网离线同步的 DSH 插件目录，所有包体与传递依赖由内网 Verdaccio 提供；同时兼容 DSH 桌面版 Discover 索引源与命令行安装。</p>
+      <div class="hero-actions">
+        <a class="btn btn-white" href="#catalog">浏览全部插件</a>
+        <a class="btn btn-ghost" href="#setup">配置桌面版私有源</a>
+        <a class="btn btn-ghost" href="./index.json" target="_blank" rel="noopener">查看 Format-1 index.json ↗</a>
+      </div>
+    </section>
+
+    <section id="setup" class="section">
+      <div class="section-header">
+        <h2>DSH 桌面版内网接入（首次配置一次即可）</h2>
+        <span class="section-sub">先配置桌面版专属 <code>.npmrc</code>，再通过 Discover 商店或 CLI 安装插件</span>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-card">
+          <h3><span class="step-num">1</span> 配置桌面版内网 npm 源</h3>
+          <p>在 <code>%USERPROFILE%\.dsh\profiles\desktop\.npmrc</code>（Linux/macOS 为 <code>~/.dsh/profiles/desktop/.npmrc</code>）中写入：</p>
+          <div class="url-box">
+            <code id="cmd-dsh-npmrc"></code>
+            <button class="copy-mini" data-copy-target="cmd-dsh-npmrc" type="button">复制</button>
+          </div>
+          <p style="margin:8px 0 0;font-size:12px;">命令行安装前请<strong>完全退出</strong> DSH 桌面版（避免 Windows 文件占用报错），安装后冷重启桌面版生效。</p>
+        </div>
+
+        <div class="setup-card">
+          <h3><span class="step-num">2</span> 接入 DSH 桌面版 Discover 商店（0.2.1+）</h3>
+          <p>打开 DSH 桌面版 → <strong>Settings → Experimental plugins</strong> 开启 <strong>Custom plugin indexes</strong>，再进入 <strong>Plugins → Discover → Index sources</strong> 添加下方地址：</p>
+          <div class="url-box">
+            <code id="dsh-index-url"></code>
+            <button class="copy-mini" data-copy-target="dsh-index-url" type="button">复制</button>
+          </div>
+          <p style="margin:8px 0 0;font-size:12px;">接入后可直接在 DSH 桌面版 Discover 面板搜索并一键安装内网插件。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalog" class="section">
+      <div class="section-header">
+        <h2>已入库插件目录</h2>
+        <span id="index-updated" class="section-sub">正在加载索引...</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input id="search-input" class="search-input" type="search" placeholder="搜索插件名称、包名、功能关键词..." autocomplete="off" />
+        </div>
+        <div id="cat-pills" class="cat-pills"></div>
+      </div>
+
+      <div class="batch-bar">
+        <div id="plugin-count" class="batch-meta">加载中...</div>
+        <div class="batch-actions">
+          <button id="btn-select-all" class="btn btn-outline" type="button" style="padding:6px 12px;font-size:13px;">全选当前</button>
+          <button id="btn-clear-select" class="btn btn-outline" type="button" style="padding:6px 12px;font-size:13px;display:none;">清空选择</button>
+          <button id="btn-copy-selected" class="btn btn-primary" type="button" style="padding:6px 14px;font-size:13px;">复制全部安装命令</button>
+        </div>
+      </div>
+
+      <div id="plugin-grid" class="plugin-grid">
+        <div class="empty-state">正在加载插件目录...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    内网 DeepSeek Harness 插件市场 · 依托内网 Verdaccio 离线镜像提供 · <a href="../">返回内网镜像站主页</a>
+  </footer>
+
+  <script src="../config.js"></script>
+  <script src="./dsh-market.js"></script>
+</body>
+</html>

@@ -1,3 +1,43 @@
 # One npm package spec per line (comments and blank lines are ignored).
 # Pin versions when you want deterministic air-gap transfers.
 @astron-team/skillhub@latest
+
+# MCP servers
+nocodb-mcp@latest
+
+# Office documents (.docx/.xls/.xlsx/.pptx/.pdf/.csv) & Markdown conversion
+marked@latest
+turndown@latest
+gray-matter@latest
+mammoth@latest
+docx@latest
+exceljs@latest
+xlsx@latest
+papaparse@latest
+pptxgenjs@latest
+pdf-lib@latest
+pdf-parse@latest
+
+# Huashu Design and Darwin rendering, plus the Huashu Motion CLI
+playwright@^1.59.1
+hyperframes@0.7.61
+huashu-motion@latest
+
+# Auto-discovered from huashu-design
+pdf-lib@^1.17.1
+pptxgenjs@^4.0.1
+
+# DeepSeek Harness (DSH) plugins
+# Note: drscrewdriver/dsh-browser-cdp is published on npm as unscoped "dsh-browser-cdp".
+dsh-browser-cdp@latest
+dsh-context@latest
+dsh-archive-manager@latest
+dsh-rewind-plugin@latest
+dsh-btw@latest
+dsh-mcp-panel@latest
+dsh-synapse@latest
+@nanmicoder/dsh-agent-teams@latest
+dsh-guizang-design@latest
+
+# Technical diagram rendering runtime (fireworks-tech-graph / figure-studio; playwright already above)
+puppeteer-core@latest

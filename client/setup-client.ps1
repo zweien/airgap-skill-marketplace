@@ -3,9 +3,10 @@
   Intranet developer workstation bootstrap script (Windows PowerShell).
   1. Verifies Node.js & npm
   2. Optionally configures intranet private CA trust (npm cafile + user NODE_EXTRA_CA_CERTS)
-  3. Installs @astron-team/skillhub globally from the intranet Verdaccio Artifact Mirror
-  4. Persists the intranet SkillHub registry URL in ~/.skillhub/config.json
-  5. Ensures the universal ~/.agents/skills directory exists
+  3. Sets the user's default npm registry and @astron-team registry to Verdaccio
+  4. Installs @astron-team/skillhub globally from Verdaccio
+  5. Persists the intranet SkillHub registry URL in ~/.skillhub/config.json
+  6. Ensures the universal ~/.agents/skills directory exists
 
 .EXAMPLE
   .\client\setup-client.ps1 `
@@ -16,8 +17,7 @@
   .\client\setup-client.ps1 `
     -SkillHubUrl "https://skillhub.internal.example.com" `
     -NpmRegistry "https://npm.internal.example.com" `
-    -CaCert "C:\certs\internal-ca.crt" `
-    -SetGlobalNpm
+    -CaCert "C:\certs\internal-ca.crt"
 #>
 [CmdletBinding()]
 param(
@@ -26,6 +26,7 @@ param(
   [string]$PypiIndexUrl = "",
   [string]$CaCert = "",
   [string]$CliVersion = "latest",
+  # Compatibility with existing setup commands. Verdaccio is now the default.
   [switch]$SetGlobalNpm
 )
 
@@ -60,14 +61,16 @@ if (-not [string]::IsNullOrWhiteSpace($CaCert)) {
   if ($LASTEXITCODE -ne 0) { throw "npm config set cafile failed" }
 }
 
-if ($SetGlobalNpm) {
-  Write-Host "==> Setting global npm registry to $NpmRegistry..."
-  & npm.cmd config set registry $NpmRegistry
-} else {
-  Write-Host "==> Scoping @astron-team npm registry to $NpmRegistry..."
-  & npm.cmd config set "@astron-team:registry" $NpmRegistry
-}
+Write-Host "==> Setting the current user's npm registries to $NpmRegistry..."
+& npm.cmd config set --location=user "registry=$NpmRegistry" "@astron-team:registry=$NpmRegistry"
 if ($LASTEXITCODE -ne 0) { throw "npm config set registry failed" }
+
+$EffectiveRegistries = & npm.cmd config get registry "@astron-team:registry"
+if ($LASTEXITCODE -ne 0) { throw "npm config get registry failed" }
+if ($EffectiveRegistries -notcontains "registry=$NpmRegistry" -or
+    $EffectiveRegistries -notcontains "@astron-team:registry=$NpmRegistry") {
+  Write-Warning "A project or environment override is taking precedence over the user's npm registries. Check the project's .npmrc and npm environment variables."
+}
 
 Write-Host "==> Installing @astron-team/skillhub@$CliVersion from $NpmRegistry..."
 & npm.cmd install -g "@astron-team/skillhub@$CliVersion" `

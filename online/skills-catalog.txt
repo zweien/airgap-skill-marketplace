@@ -20,3 +20,29 @@
 
 https://github.com/duyunzhoudyz/dyz-gongwen-skills.git | main | skills | global | dyz-gongwen-skills | gongwen
 https://github.com/hugohe3/ppt-master.git | main | skills/ppt-master | global | ppt-master
+
+# Huashu skills. Nuwa publishes under the upstream name declared in SKILL.md.
+https://github.com/alchaincyf/nuwa-skill.git | main | . | global | huashu-nuwa
+https://github.com/alchaincyf/huashu-design.git
+https://github.com/alchaincyf/huashu-art-motion.git
+https://github.com/alchaincyf/huashu-motion.git | main | skills/huashu-motion
+https://github.com/alchaincyf/darwin-skill.git
+https://github.com/alchaincyf/huashu-excel.git
+
+# skill-compass: 去 AI 味 / 降 AI 率
+https://github.com/op7418/Humanizer-zh.git
+https://github.com/larashero3-dotcom/lieflat-less-ai-tone.git
+https://github.com/KKKKhazix/human-writing.git | main | human-writing
+https://github.com/oil-oil/oil-tone.git | main | skills/oil-tone
+https://github.com/blader/humanizer.git
+https://github.com/hardikpandya/stop-slop.git
+https://github.com/Nutlope/hallmark.git | main | skills/hallmark
+
+# skill-compass: 画架构图与技术图
+https://github.com/tt-a1i/archify.git | main | archify
+https://github.com/cathrynlavery/diagram-design.git | main | skills/diagram-design
+https://github.com/yizhiyanhua-ai/fireworks-tech-graph.git | main | skills/fireworks-tech-graph
+https://github.com/Agents365-ai/drawio-skill.git | main | skills/drawio-skill
+https://github.com/coleam00/excalidraw-diagram-skill.git
+https://github.com/guage1029/guage-svg-gen.git | main | skills/guage-svg-gen
+https://github.com/whiteboxlab/figure-studio.git

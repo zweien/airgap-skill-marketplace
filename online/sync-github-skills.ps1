@@ -89,8 +89,8 @@ foreach ($rawLine in Get-Content -Encoding UTF8 $ReposFile) {
     throw "Skills directory '$skillsPath' not found inside $repoUrl"
   }
 
-  $dateTag = (Get-Date).ToUniversalTime().ToString("yyyyMMdd")
-  $version = "1.0.${dateTag}-g${shortSha}"
+  $buildTime = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromHours(8))
+  $version = '{0}.{1}.{2}' -f $buildTime.ToString("yyyyMMdd"), [int]$buildTime.ToString("HHmmss"), $buildTime.Millisecond
   $outZip = Join-Path $DistDir "${suiteSlug}-suite-bundle-${version}.zip"
 
   Write-Host "    Upstream commit updated ($shortSha). Building Suite Bundle -> $outZip ..."
@@ -103,10 +103,6 @@ foreach ($rawLine in Get-Content -Encoding UTF8 $ReposFile) {
     -DisplayName $displayName `
     -Summary "Synced from $repoUrl ($branch @ $shortSha)." `
     -Output $outZip
-
-  if ($LASTEXITCODE -ne 0) {
-    throw "pack-suite-bundle.ps1 failed for $suiteSlug"
-  }
 
   Set-Content -Encoding ASCII -Path $commitStateFile -Value $headSha
   $BuiltBundles.Add($outZip)

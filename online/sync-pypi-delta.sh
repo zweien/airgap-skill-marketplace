@@ -18,7 +18,7 @@ PKG_LIST_FILE="${ROOT_DIR}/online/pypi-packages.txt"
 PYTHON_IMAGE="${PYTHON_HARVEST_IMAGE:-python:3.12-slim}"
 PIP_INDEX_URL="${PIP_INDEX_URL:-}"
 read -r -a PYTHON_VERSIONS <<< "${PYPI_PYTHON_VERSIONS:-3.12 3.13}"
-read -r -a PLATFORMS <<< "${PYPI_PLATFORMS:-win_amd64 manylinux2014_x86_64}"
+read -r -a PLATFORMS <<< "${PYPI_PLATFORMS:-win_amd64 manylinux_2_28_x86_64}"
 
 FULL_MODE=false
 OUTPUT_PATH=""
@@ -74,6 +74,13 @@ INDEX_ARGS=()
 
 echo "==> Harvesting Python wheels using ${PYTHON_IMAGE}..."
 for plat in "${PLATFORMS[@]}"; do
+  PLATFORM_ARGS=(--platform "${plat}")
+  if [[ "${plat}" == "manylinux_2_28_x86_64" ]]; then
+    for ((minor = 27; minor >= 17; minor--)); do
+      PLATFORM_ARGS+=(--platform "manylinux_2_${minor}_x86_64")
+    done
+    PLATFORM_ARGS+=(--platform manylinux2014_x86_64)
+  fi
   for pyver in "${PYTHON_VERSIONS[@]}"; do
     echo "  -> Downloading binary wheels for platform=${plat}, python=${pyver}..."
     docker run --rm \
@@ -83,7 +90,7 @@ for plat in "${PLATFORMS[@]}"; do
       pip download \
         --dest /out \
         --only-binary=:all: \
-        --platform "${plat}" \
+        "${PLATFORM_ARGS[@]}" \
         --python-version "${pyver}" \
         --implementation cp \
         --no-cache-dir \
