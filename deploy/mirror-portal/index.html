@@ -5,43 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>内网研发镜像站 &amp; Skill 市场</title>
   <link rel="stylesheet" href="./style.css" />
+  <link rel="icon" href="./brand/logo/favicon.svg" />
+  <script src="./common.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-mark">M</span>
-        <span id="nav-title">内网研发镜像站 &amp; Skill 市场</span>
-      </div>
-      <nav class="nav">
-        <a href="#mirrors">镜像源列表</a>
-        <a href="./dsh-market/">DSH 插件市场</a>
-        <a href="#onboarding">一键初始化</a>
-        <a href="#runtimes">离线安装包</a>
-        <a href="#manual">手动配置指南</a>
-        <a href="#skills-cli">SkillHub 常用命令</a>
-        <a href="#faq">常见问题</a>
+      <a class="brand" href="./" aria-label="IDRL 镜像站首页">
+        <img class="light-logo" src="./brand/logo/lockup-idrl.svg" alt="IDRL" />
+        <img class="dark-logo" src="./brand/logo/lockup-idrl-reverse.svg" alt="IDRL" />
+        <span id="nav-title">内网研发镜像站</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a data-view="catalog" href="./">资源目录</a>
+        <a data-view="dsh" href="./dsh-market/">DSH 插件</a>
+        <a data-view="runtimes" href="./#runtimes">离线安装包</a>
+        <a href="./requests.html">依赖申请</a>
+        <a data-view="guide" href="./#onboarding">接入指南</a>
       </nav>
-      <button id="theme-toggle" class="theme-btn" type="button">深色模式</button>
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="切换主题"></button>
     </div>
   </header>
 
   <main class="container">
-    <section class="hero">
-      <h1 id="hero-title">内网研发镜像站 &amp; Skill 市场</h1>
-      <p id="hero-subtitle">纯离线 Agent Skill 市场、npm (Verdaccio) 与 PyPI (pypiserver) 统一接入导航</p>
-      <div class="hero-actions">
-        <a id="hero-skillhub-link" class="btn btn-white" href="#" target="_blank" rel="noopener">打开 SkillHub 市场 ↗</a>
-        <a class="btn btn-ghost" href="./dsh-market/">打开 DSH 插件市场</a>
-        <a class="btn btn-ghost" href="#onboarding">3 分钟客户端一键初始化</a>
-        <a class="btn btn-ghost" href="#manual">查看 npm / pip 镜像配置</a>
+    <section id="directory">
+      <div class="finder">
+        <h1>搜索研发资源</h1>
+        <form role="search" id="search-form">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+          <input type="search" id="query" placeholder="输入包名、技能或功能关键词" aria-label="搜索资源" autocomplete="off" maxlength="120" />
+          <kbd>/</kbd>
+          <button class="btn btn-primary">搜索</button>
+        </form>
+        <div id="featured" hidden></div>
       </div>
+      <div class="browse">
+        <div id="types" role="group" aria-label="资源类型"></div>
+        <a class="start-link" href="#onboarding">首次使用？查看接入指南 →</a>
+      </div>
+      <div id="alerts" role="status" hidden></div>
+      <section class="results" aria-label="目录结果">
+        <div class="results-head">
+          <h2 id="caption">最近更新</h2>
+          <span id="total" aria-live="polite">正在获取资源…</span>
+          <button id="refresh" title="重新查询资源目录"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>刷新</button>
+        </div>
+        <div class="row columns" aria-hidden="true"><span>资源名称与简介</span><span>类型</span><span>版本</span><span>更新时间</span><span>操作</span></div>
+        <div id="items"></div>
+        <div id="pager"></div>
+      </section>
     </section>
-
-    <div id="org-notice" class="notice"></div>
-
+    <dialog aria-labelledby="detail-name" id="drawer">
+      <div class="sheet-top"><strong>资源详情</strong>
+        <button id="share">复制链接</button><button id="close" aria-label="关闭详情" autofocus>×</button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+    <div id="guide-links" hidden>
+      <a href="#onboarding">客户端初始化</a><a href="#manual">配置镜像源</a>
+      <a href="#manual" data-jump-tab="manual-uv">安装 uv</a>
+      <a href="#skills-cli">Skill 命令</a><a href="#mirrors">原始服务地址</a><a href="#faq">常见问题</a>
+    </div>
+    <div id="org-notice" class="notice" hidden></div>
     <!-- 1. Service Cards -->
-    <section id="mirrors" class="section">
+    <section hidden id="mirrors" class="section">
       <div class="section-header">
         <h2>内网服务与镜像源列表</h2>
         <span class="section-sub">地址已按当前访问主机自动生成，点击即可复制或直达</span>
@@ -97,54 +124,17 @@
         </div>
       </div>
 
-      <div class="panel">
-        <table class="mirror-table">
-          <thead>
-            <tr>
-              <th>镜像 / 服务名称</th>
-              <th>适用环境</th>
-              <th>内网地址</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>SkillHub Marketplace</strong></td>
-              <td>Windows 10 / Ubuntu / macOS</td>
-              <td class="mono" data-url="skillhub"></td>
-              <td><a href="#skills-cli">使用帮助</a></td>
-            </tr>
-            <tr>
-              <td><strong>npm (Verdaccio)</strong></td>
-              <td>Node.js <span data-meta="node"></span></td>
-              <td class="mono" data-url="npm"></td>
-              <td><a href="#manual" data-jump-tab="manual-npm">使用帮助</a></td>
-            </tr>
-            <tr>
-              <td><strong>PyPI (pypiserver)</strong></td>
-              <td>Python <span data-meta="python"></span> (win_amd64 / manylinux)</td>
-              <td class="mono" data-url="pypi"></td>
-              <td><a href="#manual" data-jump-tab="manual-pip">使用帮助</a></td>
-            </tr>
-            <tr>
-              <td><strong>DSH 插件市场</strong></td>
-              <td>DeepSeek Harness 桌面版 / CLI</td>
-              <td class="mono"><code>/dsh-market/</code>（索引：<code>/dsh-market/index.json</code>）</td>
-              <td><a href="./dsh-market/">打开插件市场</a></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </section>
 
     <!-- 2. One-Click Client Setup -->
-    <section id="onboarding" class="section">
+    <section hidden id="onboarding" class="section">
       <div class="section-header">
         <h2>客户端一键初始化（推荐）</h2>
         <span class="section-sub">一条脚本自动配齐 SkillHub CLI、npm 离线源、pip 离线源与 <code>~/.agents/skills</code> 目录</span>
       </div>
 
       <div class="panel">
+        <p>只用 Python 开发？<a href="#manual" data-jump-tab="manual-uv">单独安装 uv 和 uvx →</a></p>
         <div class="tabs" data-tab-group="os">
           <button class="tab-btn active" data-tab="os-win" type="button">Windows 10 (PowerShell)</button>
           <button class="tab-btn" data-tab="os-ubuntu" type="button">Ubuntu / Linux (Bash)</button>
@@ -162,7 +152,7 @@
             <pre id="cmd-setup-win"></pre>
           </div>
           <div class="tip">
-            💡 <strong>Win10 提示</strong>：脚本会自动以无 BOM UTF-8 写入 <code>~/.skillhub/config.json</code>、自动放宽 CLI 20,000 文件解压上限（兼容中文用户名）。日常命令建议使用 <code>skillhub.cmd</code> 以绕过默认 PowerShell 执行策略。
+            <strong>Win10 提示</strong>：脚本会自动以无 BOM UTF-8 写入 <code>~/.skillhub/config.json</code>、自动放宽 CLI 20,000 文件解压上限（兼容中文用户名）。日常命令建议使用 <code>skillhub.cmd</code> 以绕过默认 PowerShell 执行策略。
           </div>
         </div>
 
@@ -177,18 +167,49 @@
             <pre id="cmd-setup-ubuntu"></pre>
           </div>
           <div class="tip">
-            💡 若内网启用了私有 CA 证书，请下载 <code>internal-ca.crt</code> 后在命令末尾追加 <code>--ca-cert /path/to/internal-ca.crt</code>，并将 <code>export NODE_EXTRA_CA_CERTS=...</code> 写入 <code>~/.bashrc</code>。
+            若内网启用了私有 CA 证书，请下载 <code>internal-ca.crt</code> 后在命令末尾追加 <code>--ca-cert /path/to/internal-ca.crt</code>，并将 <code>export NODE_EXTRA_CA_CERTS=...</code> 写入 <code>~/.bashrc</code>。
           </div>
         </div>
       </div>
     </section>
 
-    <section id="runtimes" class="section">
+    <section hidden id="runtimes" class="section">
       <div class="section-header">
-        <h2>Skill 运行组件离线下载</h2>
-        <span class="section-sub">浏览器、视频导出和 Office 预览所需的本机组件</span>
+        <h2>离线安装包</h2>
+        <span class="section-sub">Python 解释器与 Skill 运行组件</span>
+      </div>
+      <div id="python-runtime" class="panel" hidden>
+        <div class="py-head">
+          <h3>Python 运行环境</h3>
+          <select id="python-os" aria-label="开发机系统" class="btn btn-outline">
+            <option value="win">Windows x64 · PowerShell</option>
+            <option value="linux">Ubuntu x64 · Bash</option>
+          </select>
+        </div>
+        <div id="python-versions" role="group" aria-label="选择 Python 版本"></div>
+        <div class="py-head">
+          <div><strong id="python-name"></strong><div class="section-sub" id="python-note"></div></div>
+          <a class="btn btn-primary" id="python-download" download>下载解释器</a>
+        </div>
+        <details id="python-archive">
+          <summary>手动解压与 SHA-256 校验</summary>
+          <p>未安装 Python 时，先下载安装包，在下载目录校验摘要并解压到新目录。可用解压出的解释器运行 setup-uv.py。</p>
+          <code id="python-sha"></code>
+          <div class="code-block"><button class="copy-btn" type="button">复制</button><pre id="python-unpack"></pre></div>
+        </details>
+        <h4>用 uv 从内网安装</h4>
+        <p>先<a href="#manual" data-jump-tab="manual-uv">安装并启用 uv 0.12.24</a>。下方命令自动下载所选版本，无需提前解压。</p>
+        <div class="code-block"><button class="copy-btn" type="button">复制</button><pre id="python-install"></pre></div>
+        <h4>切换当前项目的 Python</h4>
+        <p>在 uv 项目根目录运行。版本会保存到 <code>.python-version</code>，以后进入项目直接使用 <code>uv run</code>。切换前请核对版本约束，uv 可能重建项目的 <code>.venv</code>。</p>
+        <div class="code-block"><button class="copy-btn" type="button">复制</button><pre id="python-switch"></pre></div>
+      </div>
+      <div class="section-header">
+        <h2>Skill 运行组件</h2>
+        <span class="section-sub">浏览器、视频导出和 Office 预览</span>
       </div>
       <div class="panel">
+        <p><a href="#manual" data-jump-tab="manual-uv">uv 和 uvx 离线安装 →</a> · Windows / Ubuntu x64</p>
         <p id="runtime-status" role="status">正在检查离线安装包…</p>
         <div id="runtime-downloads" hidden>
           <ul id="runtime-files"></ul>
@@ -216,7 +237,7 @@
     </section>
 
     <!-- 3. Manual Mirror Config -->
-    <section id="manual" class="section">
+    <section hidden id="manual" class="section">
       <div class="section-header">
         <h2>镜像站手动配置指南</h2>
         <span class="section-sub">如只需单独配置 PyPI 或 npm 离线源，可直接按需复制下方命令</span>
@@ -224,7 +245,8 @@
 
       <div class="panel">
         <div class="tabs" data-tab-group="manual">
-          <button class="tab-btn active" data-tab="manual-pip" type="button">Python / pip 镜像配置</button>
+          <button class="tab-btn active" data-tab="manual-pip" type="button">Python / pip</button>
+          <button class="tab-btn" data-tab="manual-uv" type="button">Python / uv</button>
           <button class="tab-btn" data-tab="manual-npm" type="button">Node.js / npm 镜像配置</button>
         </div>
 
@@ -240,11 +262,34 @@
             <pre id="cmd-pip-once"></pre>
           </div>
           <div class="tip">
-            💡 <strong>Ubuntu 24.04 PEP 668 提示</strong>：系统 Python 默认禁止全局 <code>pip install</code>，建议使用虚拟环境：
+            <strong>Ubuntu 24.04 PEP 668 提示</strong>：系统 Python 默认禁止全局 <code>pip install</code>，建议使用虚拟环境：
             <code>python3 -m venv ~/.venvs/agent-skills &amp;&amp; source ~/.venvs/agent-skills/bin/activate</code>
           </div>
         </div>
 
+        <div id="manual-uv" class="tab-pane">
+          <h3>uv 和 uvx · 0.12.24</h3>
+          <p>适用于 Windows x64 和 Ubuntu x64。安装脚本需要 Python 3.8 以上，无需 pip 或管理员权限。<a href="#runtimes">下载或切换 Python 版本 →</a></p>
+          <div class="download-bar">
+            <a class="btn btn-primary" href="./downloads/client/setup-uv.py" download="setup-uv.py">下载安装脚本</a>
+            <a class="btn btn-outline" id="uv-wheels" target="_blank" rel="noopener">查看内网安装文件 ↗</a>
+          </div>
+          <label for="uv-os">开发机系统</label>
+          <select class="btn btn-outline" id="uv-os">
+            <option value="win">Windows · PowerShell</option>
+            <option value="linux">Ubuntu · Bash</option>
+          </select>
+          <h4>1　安装并保存内网配置</h4>
+          <p>在下载目录运行一次，保存当前用户的 PATH 和内网 PyPI 源。<span id="uv-runtime-help">未检测到解释器镜像时，只使用本机已有的 Python。</span>用过旧版脚本的用户也需重新下载并运行一次。</p>
+          <div class="code-block"><button class="copy-btn" type="button">复制</button><pre id="uv-install"></pre></div>
+          <h4>2　重开终端验证</h4>
+          <p>关闭终端应用后重新打开，确认 uv 和 uvx 可用。此后无需逐个项目设置环境变量。</p>
+          <div class="code-block"><button class="copy-btn" type="button">复制</button><pre id="uv-env"></pre></div>
+          <h4>3　新项目示例</h4>
+          <p id="uv-demo-help">在空目录试用。uv 会自动管理项目的 .venv。已有项目请先核对项目配置和 uv.lock 中的源地址，再运行 uv sync。</p>
+          <div class="code-block"><button class="copy-btn" type="button">复制</button><pre id="uv-demo"></pre></div>
+          <div class="tip">用户设置保存在 <code id="uv-config-path"></code>。项目设置和已有环境变量可能优先。访问内网镜像时请勿启用 <code>--offline</code>。需要更多包可<a href="./requests.html?kind=python">申请补充依赖</a>。</div>
+        </div>
         <div id="manual-npm" class="tab-pane">
           <p style="margin:0 0 6px;font-size:14px;"><strong>纯内网机器（推荐）</strong> 将当前用户的默认 npm 源和 <code>@astron-team</code> 源设为 Verdaccio。</p>
           <div class="code-block">
@@ -261,7 +306,7 @@
     </section>
 
     <!-- 4. SkillHub CLI Quick Reference -->
-    <section id="skills-cli" class="section">
+    <section hidden id="skills-cli" class="section">
       <div class="section-header">
         <h2>SkillHub 日常高频命令</h2>
         <span class="section-sub">所有 Coding Agent（Claude Code / Cursor / Codex / Antigravity 等）统一读取 <code>~/.agents/skills</code></span>
@@ -279,7 +324,7 @@
     </section>
 
     <!-- 5. FAQ -->
-    <section id="faq" class="section">
+    <section hidden id="faq" class="section">
       <div class="section-header">
         <h2>常见问题排查</h2>
       </div>
@@ -304,13 +349,10 @@
       </div>
     </section>
 
-    <footer class="footer">
-      <span>Air-Gap Skill Marketplace · 纯内网离线服务门户</span>
-      <span>Powered by SkillHub · Verdaccio · pypiserver</span>
-    </footer>
+    <footer class="footer"><span>IDRL · 智能设计与鲁棒学习</span><a href="#faq">常见问题</a></footer>
   </main>
-
   <script src="./config.js"></script>
   <script src="./app.js"></script>
+  <script src="./catalog.js"></script>
 </body>
 </html>

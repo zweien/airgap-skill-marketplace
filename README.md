@@ -2,6 +2,8 @@
 
 # Air-Gap Skill Marketplace
 
+The IDRL portal on port `18089` searches local npm packages, Python packages, public Skills, Suites and DSH plugins. The read-only catalog reuses the pypiserver image and refreshes after imports. See the [offline portal update guide](./docs/mirror-portal-update.md) for in-place upgrades and rollback.
+
 **Turnkey offline deployment, air-gapped dependency sync, and developer tooling for a private Agent Skill Marketplace.**
 
 [![CI](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml)

@@ -15,6 +15,7 @@ param(
   [string]$Output = "",
   [string[]]$ExtraPackages = @(),
   [string]$PackagesFile = "",
+  [string]$RequestWorkspace = "",
   [string]$VerdaccioImage = "verdaccio/verdaccio:6",
   [int]$StagingPort = 48731,
   [ValidateSet("win32", "linux")][string[]]$Platforms = @("win32", "linux")
@@ -25,6 +26,7 @@ $ErrorActionPreference = "Stop"
 
 $RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $StagingDir = Join-Path $RootDir "online\.staging-storage"
+if ($RequestWorkspace) { $StagingDir = Join-Path $RequestWorkspace "npm" }
 $StateDir = Join-Path $RootDir "online\.sync-state"
 $MarkerFile = Join-Path $StateDir "last-sync.marker"
 $StagingConf = Join-Path $RootDir "online\verdaccio-staging.yaml"
@@ -124,6 +126,7 @@ try {
   & docker rm -f $ContainerName 2>$null | Out-Null
 }
 
+if ($RequestWorkspace) { return }
 $Timestamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss")
 if ([string]::IsNullOrWhiteSpace($Output)) {
   $kind = if ($Full) { "full" } else { "delta" }

@@ -41,7 +41,11 @@ if [[ "${SKIP_NPM}" != "true" ]]; then
   [[ "${FULL_MODE}" == "true" ]] && NPM_ARGS+=(--full)
   for p in "${NPM_PKGS[@]}"; do NPM_ARGS+=(--pkg "${p}"); done
   "${ROOT_DIR}/online/sync-npm-delta.sh" "${NPM_ARGS[@]}"
-  [[ -f "${TMP_BUNDLE}/verdaccio-delta.tar.gz" ]] && PARTS+=("verdaccio-delta.tar.gz")
+  if [[ -f "${TMP_BUNDLE}/verdaccio-delta.tar.gz" ]]; then
+    PARTS+=("verdaccio-delta.tar.gz")
+    cp "${ROOT_DIR}/deploy/mirror-portal/dsh-market/index.json" "${TMP_BUNDLE}/dsh-market.json"
+    PARTS+=("dsh-market.json")
+  fi
 fi
 
 if [[ "${SKIP_PYPI}" != "true" ]]; then

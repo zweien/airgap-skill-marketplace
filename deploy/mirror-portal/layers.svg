@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 230" fill="none">
+  <defs>
+    <linearGradient id="edge"><stop stop-color="#236db9"/><stop offset=".5" stop-color="#236db9"/><stop offset=".501" stop-color="#203663"/><stop offset="1" stop-color="#236db9"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#56c0e5"/><stop offset="1" stop-color="#236db9"/></linearGradient>
+    <path id="tile" d="M-81 0 0-41 81 0 0 41Z"/>
+    <g id="slab"><path d="M-81 0v9L0 50 81 9V0L0 41Z" fill="url(#edge)"/>
+      <use href="#tile" fill="url(#glass)" stroke="#8dd6f2"/>
+      <path d="M-70 11l16 8m5 2 4 2" stroke="#93e0ff" stroke-width="2"/></g>
+    <g id="cube" stroke="#56c0e5"><path d="M0 0 19-10 38 0v21L19 31 0 21Z" fill="#56c0e5" fill-opacity=".12"/><path d="m0 0 19 10 19-10M19 10v21"/></g>
+  </defs>
+  <g stroke="#236db9" stroke-opacity=".22" stroke-linejoin="round">
+    <path d="m37 191 310-156M87 224 397 68M4 135 264 5M66 35l310 157M23 67l310 157M166 20l250 126" stroke-dasharray="3 5"/>
+    <path d="M18 109 205 203 395 108M60 152l156 78 160-82M72 72l148-74 150 75"/>
+  </g>
+  <g transform="translate(220 137)">
+    <use href="#tile" transform="translate(0 15) scale(1.35)" fill="#236db9" opacity=".09" stroke="#236db9"/>
+    <use href="#slab" opacity=".7"/><use href="#slab" y="-34" opacity=".85"/>
+    <use href="#slab" y="-68"/>
+    <g stroke="white" stroke-width="2" stroke-linejoin="round" transform="translate(0 -68)">
+      <path d="M-28 0 0-14 28 0 0 14Z M-28 8 0 22 28 8"/>
+    </g>
+  </g>
+  <use href="#cube" x="322" y="60"/><use href="#cube" x="84" y="124"/>
+  <use href="#cube" transform="translate(117 52) scale(.58)"/>
+  <g fill="#236db9"><circle cx="60" cy="152" r="3"/><circle cx="376" cy="148" r="3"/><circle cx="72" cy="72" r="3"/></g>
+</svg>

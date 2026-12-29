@@ -40,7 +40,11 @@ try {
     if ($Full) { $npmArgs["Full"] = $true }
     if ($NpmPackages.Count -gt 0) { $npmArgs["ExtraPackages"] = $NpmPackages }
     & (Join-Path $PSScriptRoot "sync-npm-delta.ps1") @npmArgs
-    if (Test-Path $npmOut) { $Included.Add("verdaccio-delta.tar.gz") }
+    if (Test-Path $npmOut) {
+      $Included.Add("verdaccio-delta.tar.gz")
+      & (Join-Path $PSScriptRoot "generate-dsh-market-index.ps1") -OutputPath (Join-Path $TmpBundle "dsh-market.json")
+      $Included.Add("dsh-market.json")
+    }
   }
 
   if (-not $SkipPypi) {

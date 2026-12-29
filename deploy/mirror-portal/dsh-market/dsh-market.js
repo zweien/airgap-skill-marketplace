@@ -14,59 +14,7 @@
   const npmUrl = (cfg.npmRegistryUrl || `${proto}//${host}:${cfg.npmPort}`).replace(/\/$/, "");
   const indexUrl = new URL("./index.json", window.location.href).href;
 
-  // Theme sync with main mirror-portal
-  const themeBtn = document.getElementById("theme-toggle");
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    if (themeBtn) themeBtn.textContent = theme === "dark" ? "浅色模式" : "深色模式";
-    try {
-      localStorage.setItem("portal-theme", theme);
-    } catch (_) {}
-  }
-  const savedTheme = (() => {
-    try {
-      return localStorage.getItem("portal-theme");
-    } catch (_) {
-      return null;
-    }
-  })();
-  applyTheme(savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  if (themeBtn) {
-    themeBtn.addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme");
-      applyTheme(cur === "dark" ? "light" : "dark");
-    });
-  }
-
-  // Clipboard helper (works on plain HTTP intranets)
-  function copyText(text, btn) {
-    const done = () => {
-      if (!btn) return;
-      const orig = btn.textContent;
-      btn.textContent = "已复制 ✓";
-      setTimeout(() => (btn.textContent = orig), 1500);
-    };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-    } else {
-      fallbackCopy(text, done);
-    }
-  }
-
-  function fallbackCopy(text, cb) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand("copy");
-      cb();
-    } finally {
-      document.body.removeChild(ta);
-    }
-  }
+  document.querySelector('[data-view="dsh"]').setAttribute("aria-current", "page");
 
   // Populate intranet setup blocks
   const npmrcEl = document.getElementById("cmd-dsh-npmrc");
@@ -91,6 +39,7 @@
   let activeCategory = "all";
   let searchQuery = "";
   const selectedPlugins = new Set();
+  const linkedPlugin = new URLSearchParams(location.hash.slice(1)).get("plugin");
 
   const searchInput = document.getElementById("search-input");
   const catPillsEl = document.getElementById("cat-pills");
@@ -201,11 +150,12 @@
       const latest = (p.versions && p.versions[0]) || {};
       const ver = latest.version || "latest";
       const dshRange = latest.engines && latest.engines.dsh ? latest.engines.dsh : "";
-      const installCmd = `dsh plugin --profile desktop add ${p.name}`;
+      const installCmd = `dsh plugin --profile desktop add ${p.name}@${ver}`;
       const isSelected = selectedPlugins.has(p.name);
 
       const card = document.createElement("article");
       card.className = "plugin-card" + (isSelected ? " selected" : "");
+      if (linkedPlugin === p.name) card.setAttribute("aria-current", "true");
 
       // Header
       const head = document.createElement("div");
@@ -222,9 +172,9 @@
       const h3 = document.createElement("h3");
       h3.className = "plugin-title";
       h3.textContent = loc(p.title, p.name);
-      const pkg = document.createElement("div");
+      const pkg = originalLink(p.name, npmUrl, "/-/web/detail/", p.name);
       pkg.className = "plugin-pkg";
-      pkg.textContent = p.name;
+      pkg.title = "在新标签页打开 npm 包详情";
       titleText.appendChild(h3);
       titleText.appendChild(pkg);
 
@@ -235,6 +185,7 @@
       checkbox.type = "checkbox";
       checkbox.className = "plugin-select";
       checkbox.checked = isSelected;
+      checkbox.setAttribute("aria-label", "选择 " + p.name);
       checkbox.title = "勾选以批量复制安装命令";
       checkbox.addEventListener("change", () => {
         if (checkbox.checked) selectedPlugins.add(p.name);
@@ -328,7 +279,7 @@
       const visible = getVisiblePlugins();
       const targets = selectedPlugins.size > 0 ? Array.from(selectedPlugins) : visible.map((p) => p.name);
       if (targets.length === 0) return;
-      const cmd = `dsh plugin --profile desktop add ${targets.join(" ")}`;
+      const cmd = `dsh plugin --profile desktop add ${targets.map(name => name + "@" + marketData.plugins.find(p => p.name === name).versions[0].version).join(" ")}`;
       copyText(cmd, copySelectedBtn);
     });
   }
@@ -361,6 +312,7 @@
       }
       renderCategories();
       renderPlugins();
+      gridEl.querySelector('[aria-current="true"]')?.scrollIntoView({block:"center"});
     })
     .catch((err) => {
       if (gridEl) {

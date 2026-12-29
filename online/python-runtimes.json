@@ -1,0 +1,76 @@
+{
+  "uv": "0.12.24",
+  "build": "20261003",
+  "files": [
+    {
+      "version": "3.10.22",
+      "os": "win",
+      "name": "cpython-3.10.22+20261003-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "bytes": 22002612,
+      "sha256": "0ce921091537e76b871333be49fe225940854c17a21be914b792470716abb2a0"
+    },
+    {
+      "version": "3.10.22",
+      "os": "linux",
+      "name": "cpython-3.10.22+20261003-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "bytes": 29308448,
+      "sha256": "d34d8c8df51eefaf23d1f19ca8b383d5bf6fc91579e370d0b8af7968ad97f8f0"
+    },
+    {
+      "version": "3.11.17",
+      "os": "win",
+      "name": "cpython-3.11.17+20261003-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "bytes": 25222085,
+      "sha256": "861f9a03b0c4ca537da1754ed0556e0628dd2114a1be36e8aae6b1e2bb1304a0"
+    },
+    {
+      "version": "3.11.17",
+      "os": "linux",
+      "name": "cpython-3.11.17+20261003-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "bytes": 30785899,
+      "sha256": "aadcba18994cb8f9ee752aceb31d61e04f75b5d900d76fb575c6fbfabadec434"
+    },
+    {
+      "version": "3.12.15",
+      "os": "win",
+      "name": "cpython-3.12.15+20261003-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "bytes": 22011023,
+      "sha256": "6fba7f2ae506facf41d457ea8293c7497910a675c69a4e954875169410a50402"
+    },
+    {
+      "version": "3.12.15",
+      "os": "linux",
+      "name": "cpython-3.12.15+20261003-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "bytes": 34285590,
+      "sha256": "731af898886c5f821890dc901eca3c651cca8e51fa7308c159d12a1194aeac91"
+    },
+    {
+      "version": "3.13.16",
+      "os": "win",
+      "name": "cpython-3.13.16+20261003-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "bytes": 21970131,
+      "sha256": "ec43f1a85c29f147d7ae2d13218c52c70b24a983a82ab22d6c607c0593060e10"
+    },
+    {
+      "version": "3.13.16",
+      "os": "linux",
+      "name": "cpython-3.13.16+20261003-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "bytes": 35076205,
+      "sha256": "4595c5589fff7bf0cb158d9a88a797e0d791fa33830770fcb7bf3f4b104feeae"
+    },
+    {
+      "version": "3.14.8",
+      "os": "win",
+      "name": "cpython-3.14.8+20261003-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "bytes": 23229056,
+      "sha256": "10e5705e44938ee78de35c62b30fdfe2945b53438343d04c0f53548cdd8e91b6"
+    },
+    {
+      "version": "3.14.8",
+      "os": "linux",
+      "name": "cpython-3.14.8+20261003-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "bytes": 36299485,
+      "sha256": "d9ec7a6935ade8b671a57ebaf111083d7314eab8dae5071d167054dadd2b97d6"
+    }
+  ]
+}

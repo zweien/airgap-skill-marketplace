@@ -13,6 +13,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test offline ZipApp entry points
+        run: python3 -m unittest discover -s tests -p test_zipapp.py
+
       - name: Check LF line endings on shell, YAML & template files
         run: |
           BAD=$(git ls-files '*.sh' '*.yml' '*.yaml' '*.example' | xargs -r grep -l $'\r' || true)

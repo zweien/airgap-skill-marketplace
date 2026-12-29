@@ -4,7 +4,6 @@
   const cfg = Object.assign(
     {
       siteTitle: "内网研发镜像站 & Skill 市场",
-      siteSubtitle: "纯离线 Agent Skill 市场、npm (Verdaccio) 与 PyPI (pypiserver) 统一接入导航",
       orgNotice: "",
       skillhubUrl: "",
       npmRegistryUrl: "",
@@ -43,9 +42,6 @@
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   };
-  setText("nav-title", cfg.siteTitle);
-  setText("hero-title", cfg.siteTitle);
-  setText("hero-subtitle", cfg.siteSubtitle);
 
   const noticeEl = document.getElementById("org-notice");
   if (noticeEl) {
@@ -69,8 +65,6 @@
     const key = el.getAttribute("data-href");
     if (urls[key]) el.setAttribute("href", urls[key]);
   });
-  const heroBtn = document.getElementById("hero-skillhub-link");
-  if (heroBtn) heroBtn.setAttribute("href", urls.skillhub);
 
   // Populate copyable command blocks
   const isHttpPypi = urls.pypi.startsWith("http://");
@@ -104,11 +98,25 @@
   }
   pipGlobalLines.push("pip config list");
   setText("cmd-pip-global", pipGlobalLines.join("\n"));
-
-  setText(
-    "cmd-pip-once",
-    `pip install -i "${urls.pypi}"${trustedFlag} python-pptx openpyxl pymupdf`
-  );
+  const runtimeBase = new URL("./downloads/runtimes/", window.location.href);
+  const pythonBase = new URL("python/", runtimeBase);
+  const uvOS = document.getElementById("uv-os");
+  let hasPythonMirror = false;
+  if (uvOS) {
+    document.getElementById("uv-wheels").href = urls.pypi + "uv/";
+    uvOS.value = /Linux/.test(navigator.platform) ? "linux" : "win";
+    uvOS.onchange = () => {
+      const win = uvOS.value === "win";
+      const quote = s => "'" + s.replaceAll("'", win ? "''" : "'\\''") + "'";
+      const command = win ? "python .\\setup-uv.py" : "python3 ./setup-uv.py";
+      setText("uv-install", command + " --index-url " + quote(urls.pypi)
+        + (hasPythonMirror ? " --python-mirror " + quote(pythonBase.href) : ""));
+      setText("uv-config-path", win ? "%APPDATA%\\uv\\uv.toml" : "~/.config/uv/uv.toml");
+    };
+    uvOS.onchange();
+    setText("uv-env", "uv --version\nuvx --version");
+    setText("uv-demo", "uv init\nuv add openpyxl==3.1.5\nuv run python -c \"import openpyxl; print(openpyxl.__version__)\"");
+  }
 
   setText(
     "cmd-npm-scoped",
@@ -147,34 +155,7 @@
     ].join("\n")
   );
 
-  // Copy helper (works on plain HTTP intranets without navigator.clipboard too!)
-  function copyText(text, btn) {
-    const done = () => {
-      const orig = btn.textContent;
-      btn.textContent = "已复制 ✓";
-      setTimeout(() => (btn.textContent = orig), 1500);
-    };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-    } else {
-      fallbackCopy(text, done);
-    }
-  }
-
-  function fallbackCopy(text, cb) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand("copy");
-      cb();
-    } finally {
-      document.body.removeChild(ta);
-    }
-  }
+  window.portal = { cfg, urls, trustedFlag };
 
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -207,6 +188,7 @@
   document.querySelectorAll("[data-jump-tab]").forEach((link) => {
     link.addEventListener("click", () => activateTab(link.getAttribute("data-jump-tab")));
   });
+  if (new URLSearchParams(location.search).get("tool") === "uv") activateTab("manual-uv");
 
   // Show CA download button only if deploy/certs/internal-ca.crt is actually present
   fetch("./downloads/internal-ca.crt", { method: "HEAD" })
@@ -220,7 +202,71 @@
     })
     .catch(() => {});
 
-  const runtimeBase = new URL("./downloads/runtimes/", window.location.href);
+  function pythonPanel(index) {
+    const panel = document.getElementById("python-runtime");
+    if (!panel || !/^\d{8}$/.test(index.build)) return;
+    const platforms = document.getElementById("python-os");
+    const choices = document.getElementById("python-versions");
+    const link = document.getElementById("python-download");
+    const files = index.files.filter(f => /^3\.\d+\.\d+$/.test(f.version)
+      && /^cpython-[A-Za-z0-9._+-]+\.tar\.gz$/.test(f.name) && /^[a-f0-9]{64}$/.test(f.sha256));
+    let version = files.find(f => f.version.startsWith("3.12."))?.version;
+    platforms.value = /Linux/.test(navigator.platform) ? "linux" : "win";
+    function redraw() {
+      const win = platforms.value === "win";
+      const options = files.filter(f => f.os === platforms.value);
+      const f = options.find(f => f.version === version) || options[0];
+      if (!f) return;
+      version = f.version;
+      choices.replaceChildren(...options.map(item => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "filter";
+        b.setAttribute("aria-pressed", item === f);
+        b.textContent = item.version;
+        b.onclick = () => {
+          version = item.version;
+          redraw();
+          choices.querySelector('[aria-pressed="true"]').focus();
+        };
+        return b;
+      }));
+      link.href = new URL(index.build + "/" + encodeURIComponent(f.name), pythonBase).href;
+      link.download = f.name;
+      link.textContent = "下载 tar.gz · " + (f.bytes / 1048576).toFixed(1) + " MB";
+      setText("python-name", "CPython " + version + (win ? " · Windows x64" : " · Linux x64 (glibc)"));
+      setText("python-note", version.startsWith("3.12.") ? "推荐用于档案项目，已配套 Windows 开发依赖。" :
+        version.startsWith("3.13.") ? "常规采集覆盖此版本，安装前请核对依赖。" : "此处提供解释器，部分扩展库可能需要单独申请。");
+      setText("python-sha", "SHA-256  " + f.sha256);
+      const folder = "cpython-" + version;
+      setText("python-install", "uv python install --no-bin " + (win ? "--no-registry " : "") + version);
+      setText("python-switch", "uv python pin " + version + "\nuv run python --version");
+      setText("python-unpack", win ? [
+        "$file = '" + f.name + "'",
+        "if ((Get-FileHash $file -Algorithm SHA256).Hash -ne '" + f.sha256 + "') { throw 'SHA-256 mismatch' }",
+        "New-Item -ItemType Directory -Path " + folder + " -ErrorAction Stop | Out-Null",
+        "tar -xzf $file -C " + folder,
+        ".\\" + folder + "\\python\\python.exe --version"
+      ].join("\n") : [
+        "echo '" + f.sha256 + "  " + f.name + "' | sha256sum -c - &&",
+        "mkdir " + folder + " && tar -xzf '" + f.name + "' -C " + folder + " &&",
+        "./" + folder + "/python/bin/python3 --version"
+      ].join("\n"));
+      panel.hidden = false;
+    }
+    if (version && uvOS) {
+      hasPythonMirror = true;
+      uvOS.onchange();
+      setText("uv-runtime-help", "缺少所选版本时，uv 会从本站下载 Python。");
+      setText("uv-demo", "uv init --python " + version
+        + "\nuv add openpyxl==3.1.5\nuv run python -c \"import openpyxl; print(openpyxl.__version__)\"");
+    }
+    platforms.onchange = redraw;
+    redraw();
+  }
+  fetch(new URL("index.json", pythonBase), {cache:"no-store"})
+    .then(r => r.ok ? r.json() : null).then(data => { if (data) pythonPanel(data); })
+    .catch(() => { /* Older deployments may only have Skill runtimes. */ });
   const browserMirror = new URL("playwright", runtimeBase).href;
   fetch(new URL("index.json", runtimeBase), { cache: "no-store" })
     .then((response) => {
@@ -262,19 +308,4 @@
     })
     .catch(() => setText("runtime-status", "本站尚未导入离线安装包。请联系平台管理员。"));
 
-  // Light / dark theme toggle
-  const toggleBtn = document.getElementById("theme-toggle");
-  const savedTheme = localStorage.getItem("portal-theme") || "light";
-  const applyTheme = (theme) => {
-    document.documentElement.setAttribute("data-theme", theme);
-    if (toggleBtn) toggleBtn.textContent = theme === "dark" ? "浅色模式" : "深色模式";
-  };
-  applyTheme(savedTheme);
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      localStorage.setItem("portal-theme", next);
-      applyTheme(next);
-    });
-  }
 })();

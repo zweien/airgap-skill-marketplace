@@ -1,28 +1,3 @@
-/* DSH Plugin Market page styles (extends ../style.css) */
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--surface-alt);
-}
-
-.back-link:hover {
-  color: var(--primary);
-  border-color: var(--primary);
-  text-decoration: none;
-}
-
-.market-hero {
-  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 52%, #0284c7 100%);
-}
-
 .setup-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -129,7 +104,7 @@
 .cat-pill.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .batch-bar {
@@ -159,7 +134,7 @@
 
 .plugin-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(330px,100%), 1fr));
   gap: 16px;
 }
 
@@ -180,6 +155,7 @@
   transform: translateY(-1px);
 }
 
+.plugin-card[aria-current="true"],
 .plugin-card.selected {
   border-color: var(--primary);
   box-shadow: 0 0 0 2px var(--primary-soft);
@@ -242,7 +218,7 @@
 }
 
 .chip {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -311,11 +287,11 @@
 
 .plugin-cmd button {
   background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  color: var(--code-text);
   border: 0;
   border-radius: 5px;
   padding: 4px 9px;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
   flex-shrink: 0;
 }

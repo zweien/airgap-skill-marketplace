@@ -178,8 +178,6 @@ services:
   verdaccio:
     image: ${VERDACCIO_IMAGE:-verdaccio/verdaccio:6}
     restart: unless-stopped
-    ports:
-      - "${VERDACCIO_BIND_ADDRESS:-0.0.0.0}:${VERDACCIO_PORT:-14873}:4873"
     volumes:
       - ./verdaccio/config.yaml:/verdaccio/conf/config.yaml:ro
       - ./verdaccio/storage:/verdaccio/storage
@@ -192,8 +190,6 @@ services:
   pypiserver:
     image: ${PYPISERVER_IMAGE:-pypiserver/pypiserver:v2.3.2}
     restart: unless-stopped
-    ports:
-      - "${PYPI_BIND_ADDRESS:-0.0.0.0}:${PYPI_PORT:-18081}:8080"
     command:
       - run
       - -p
@@ -211,6 +207,59 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+  # BEGIN mirror-downloads
+  mirror-downloads:
+    image: ${SKILLHUB_WEB_IMAGE:-ghcr.io/iflytek/skillhub-web}:${SKILLHUB_VERSION:-v0.2.29}
+    restart: unless-stopped
+    entrypoint: ["nginx", "-c", "/etc/idrl/downloads.conf", "-g", "daemon off;"]
+    ports:
+      - "${VERDACCIO_BIND_ADDRESS:-0.0.0.0}:${VERDACCIO_PORT:-14873}:4873"
+      - "${PYPI_BIND_ADDRESS:-0.0.0.0}:${PYPI_PORT:-18081}:8080"
+    volumes:
+      - ./catalog:/etc/idrl:ro
+      - download_stats:/metrics
+    healthcheck:
+      test: ["CMD", "curl", "--fail-early", "-fsS", "http://127.0.0.1:4873/-/ping", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 8s
+      retries: 8
+  # END mirror-downloads
+
+  # BEGIN mirror-catalog
+  mirror-catalog:
+    image: ${PYPISERVER_IMAGE:-pypiserver/pypiserver:v2.3.2}
+    entrypoint: ["python3", "-Bu", "/catalog/catalog.py"]
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - ./catalog:/catalog:ro
+      - ./verdaccio/storage:/mirror/npm:ro
+      - ./pypi/packages:/mirror/pypi:ro
+      - ./mirror-portal/dsh-market:/mirror/dsh:ro
+      - download_stats:/metrics
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/catalog/health', timeout=3)"]
+      interval: 10s
+      start_period: 90s
+      timeout: 5s
+      retries: 3
+  mirror-updates:
+    image: ${PYPISERVER_IMAGE:-pypiserver/pypiserver:v2.3.2}
+    entrypoint: ["python3", "-Bu", "/catalog/updates.py"]
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - ./catalog:/catalog:ro
+      - ../.portal-state:/state
+      - ./verdaccio/storage:/mirror/npm
+      - ./pypi/packages:/mirror/pypi
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/updates/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+  # END mirror-catalog
 
   # Intranet mirror-portal homepage (reuses the already-loaded skillhub-web
   # nginx image so zero extra container images are needed across the air gap).
@@ -263,6 +312,7 @@ services:
       start_period: 30s
 
 volumes:
+  download_stats:
   postgres_data:
   redis_data:
   skillhub_storage:

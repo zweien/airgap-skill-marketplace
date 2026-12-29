@@ -1,0 +1,19 @@
+{
+  "source": "idrl-vi",
+  "sourceCommit": "51415a7692f3cb71bc9a7e9a2a7629fb57cbee14",
+  "tokenVersion": "0.2.1",
+  "copiedFiles": {
+    "deploy/mirror-portal/brand/tokens-values.css": "27e496fa24f379d8baa962e6f5205513ba70cad467d81cc3889148da2d3d3898",
+    "deploy/mirror-portal/brand/fonts/Inter-LICENSE.txt": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "deploy/mirror-portal/brand/fonts/InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+    "deploy/mirror-portal/brand/logo/favicon.svg": "550b1a5a740a47cf6f8ebbd8a9be593c69289ffe6deb899762c0ea8d8b837682",
+    "deploy/mirror-portal/brand/logo/lockup-idrl-reverse.svg": "25802f9cbc4cb12f95844013e73d4d81d5de17f45ad842955e62a9d6b88a3047",
+    "deploy/mirror-portal/brand/logo/lockup-idrl.svg": "55ae943551429a1c3cbbdb8054b069b09b3254d5cd57ce108acd97da065ccc36"
+  },
+  "localAdaptations": [
+    "Native HTML and JavaScript controls",
+    "Local Inter, dynamic CJK fallback",
+    "Responsive results list and native dialog"
+  ],
+  "validatedAt": "2026-12-25"
+}

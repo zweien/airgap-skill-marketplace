@@ -6,9 +6,14 @@ deploy/certs/*.pem
 deploy/certs/cacerts
 
 # Generated offline transfer artifacts & staging caches
+__pycache__/
+*.py[cod]
+deploy/catalog/exclude-*.geo
+deploy/catalog/trusted-*.inc
 dist/
 backups/
 .local-test/
+.portal-state/
 online/.staging-storage/
 online/.pypi-staging/
 online/.github-cache/

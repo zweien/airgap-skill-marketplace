@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>依赖申请与更新 · IDRL</title>
+  <link rel="icon" href="./brand/logo/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./requests.css">
+  <script src="./common.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="IDRL 镜像站首页">
+        <img class="light-logo" src="./brand/logo/lockup-idrl.svg" alt="IDRL">
+        <img class="dark-logo" src="./brand/logo/lockup-idrl-reverse.svg" alt="IDRL">
+        <span id="nav-title">内网研发镜像站</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="./">资源目录</a><a href="./dsh-market/">DSH 插件</a>
+        <a href="./#runtimes">离线安装包</a><a href="./requests.html" aria-current="page">依赖申请</a>
+        <a href="./#onboarding">接入指南</a>
+      </nav>
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="切换主题"></button>
+    </div>
+  </header>
+  <main class="container requests">
+    <div class="page-head"><h1>依赖申请与更新</h1>
+      <div class="switcher"><a href="#new">提交申请</a><a href="#admin">更新管理</a></div>
+    </div>
+    <p role="status" id="feedback" tabindex="-1" hidden></p>
+    <section id="new" class="split">
+      <form id="request" class="panel">
+        <h2>申请补充软件包</h2>
+        <p>缺少依赖或需要特定版本时，提交给镜像站管理员。</p>
+        <fieldset><legend>资源类型</legend>
+          <label><input type="radio" name="kind" value="npm" checked> npm</label>
+          <label><input type="radio" name="kind" value="python"> Python</label>
+        </fieldset>
+        <label for="package">包名</label>
+        <input id="package" required maxlength="214" placeholder="例如 @scope/package" autocomplete="off" spellcheck="false">
+        <label for="version">版本号 <span>选填</span></label>
+        <input id="version" maxlength="60" placeholder="例如 1.2.3，留空采集最新版本" autocomplete="off" spellcheck="false">
+        <label for="reason">用途 <span>选填，仅管理员可见</span></label>
+        <textarea id="reason" maxlength="200" rows="3" placeholder="例如用于生成周报，不要填写口令或项目敏感信息"></textarea>
+        <button class="btn btn-primary">提交申请</button>
+      </form>
+      <aside class="panel">
+        <h2>提交之后</h2>
+        <ol>
+          <li><strong>管理员汇总</strong><p>同一包、同一版本的申请会自动合并。</p></li>
+          <li><strong>外网采集</strong><p>导出的清单只包含批次信息、包名、类型和版本。管理员在外网采集所需文件。</p></li>
+          <li><strong>内网更新</strong><p>校验并导入后，在资源目录搜索包名，即可查看可用版本和安装命令。</p></li>
+        </ol>
+        <a href="./">返回资源目录 →</a>
+      </aside>
+    </section>
+    <section id="admin" hidden>
+      <form class="panel" id="login">
+        <h2>管理员登录</h2>
+        <p>使用部署主机上的管理密钥。密钥只在当前页面内存中使用。</p>
+        <label for="key">管理密钥</label>
+        <input type="password" id="key" required autocomplete="off" placeholder="输入 admin.key 中的密钥">
+        <button class="btn btn-primary">进入管理</button>
+        <p id="transport" hidden>请使用 HTTPS 或部署主机的本地地址进行管理。</p>
+      </form>
+      <div id="workspace" hidden>
+        <div class="toolbar"><span id="metrics"></span><button class="text-btn" id="reload">刷新</button><button class="text-btn" id="logout">退出管理</button></div>
+        <section class="panel">
+          <div class="toolbar"><h2>待处理申请</h2><button class="btn btn-outline" id="select-all">全选</button><button class="btn btn-primary" id="export" disabled>导出清单</button></div>
+          <div id="queue"></div>
+          <p>核对包名后导出。在外网电脑双击工具包中的 <code>build-requests.cmd</code>，选择导出的 JSON 文件。打包完成后，把同一批次的两个文件带回内网。</p>
+        </section>
+        <section class="panel">
+          <h2>等待回传</h2><div id="batches"></div>
+        </section>
+        <section class="panel">
+          <h2>导入增量包</h2>
+          <p>仅支持以上申请清单生成的包。选择可信来源的压缩包及校验文件，检查通过后再确认写入。</p>
+          <form id="upload">
+            <label>申请增量包<input type="file" id="archive" required accept=".gz,.tar.gz"></label>
+            <label>SHA-256 校验文件<input type="file" id="hash" required accept=".sha256"></label>
+            <button class="btn btn-outline">检查增量包</button>
+          </form>
+          <div id="review" hidden>
+            <p id="plan"></p><details><summary>查看包名和版本</summary><pre id="contents"></pre></details>
+            <button id="apply" class="btn btn-primary">确认导入</button>
+          </div>
+        </section>
+        <section class="panel"><h2>更新记录</h2><p>显示最近 100 条操作。</p><div id="history"></div></section>
+      </div>
+    </section>
+  </main>
+  <script src="./config.js"></script>
+  <script src="./requests.js"></script>
+</body>
+</html>

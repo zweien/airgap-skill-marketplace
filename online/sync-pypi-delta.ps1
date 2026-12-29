@@ -16,6 +16,7 @@ param(
   [string]$Output = "",
   [string[]]$ExtraPackages = @(),
   [string]$PackagesFile = "",
+  [string]$RequestWorkspace = "",
   [string[]]$PythonVersions = @("3.12", "3.13"),
   [string[]]$Platforms = @("win_amd64", "manylinux_2_28_x86_64"),
   [string]$PythonImage = "python:3.12-slim",
@@ -27,6 +28,7 @@ $ErrorActionPreference = "Stop"
 
 $RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $StagingDir = Join-Path $RootDir "online\.pypi-staging"
+if ($RequestWorkspace) { $StagingDir = Join-Path $RequestWorkspace "python" }
 $StateDir = Join-Path $RootDir "online\.sync-state"
 $MarkerFile = Join-Path $StateDir "last-pypi-sync.marker"
 if ([string]::IsNullOrWhiteSpace($PackagesFile)) {
@@ -124,6 +126,7 @@ try {
     }
   }
 
+  if ($RequestWorkspace) { return }
   $Timestamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss")
   if ([string]::IsNullOrWhiteSpace($Output)) {
     $kind = if ($Full -or ($null -eq $PrevSyncUtc)) { "full" } else { "delta" }

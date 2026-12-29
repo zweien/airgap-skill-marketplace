@@ -144,8 +144,27 @@ function Ensure-TestFiles {
   $VerdaccioStorageDockerPath = $TestVerdaccioStorage.Replace('\', '/')
   $VerdaccioConfigDockerPath = (Join-Path $RootDir "deploy\verdaccio\config.yaml").Replace('\', '/')
   $PypiPackagesDockerPath = $TestPypiPackages.Replace('\', '/')
+  $PortalConfig = Join-Path $TestDir "portal-config.js"
+  $TestPorts = @{}
+  foreach ($line in Get-Content -LiteralPath $TestEnv) {
+    if ($line -match '^(WEB_PORT|VERDACCIO_PORT|PYPI_PORT)=(\d+)$') {
+      $TestPorts[$Matches[1]] = [int]$Matches[2]
+    }
+  }
+  $PortalSettings = @{
+    skillhubPort = $TestPorts['WEB_PORT']
+    npmPort = $TestPorts['VERDACCIO_PORT']
+    pypiPort = $TestPorts['PYPI_PORT']
+  } | ConvertTo-Json -Compress
+  $ConfigSource = Get-Content -LiteralPath (Join-Path $RootDir 'deploy\mirror-portal\config.js') -Raw -Encoding UTF8
+  [System.IO.File]::WriteAllText($PortalConfig, "$ConfigSource`nObject.assign(window.PORTAL_CONFIG, $PortalSettings);`n", (New-Object System.Text.UTF8Encoding($false)))
+  $PortalConfigDockerPath = $PortalConfig.Replace('\', '/')
+  $UpdateState = (Join-Path $TestDir "portal-state").Replace('\', '/')
   $overrideContent = @"
 services:
+  mirror-portal:
+    volumes:
+      - "${PortalConfigDockerPath}:/usr/share/nginx/mirror-portal/config.js:ro"
   verdaccio:
     volumes: !override
       - "${VerdaccioConfigDockerPath}:/verdaccio/conf/config.yaml:ro"
@@ -153,6 +172,15 @@ services:
   pypiserver:
     volumes: !override
       - "${PypiPackagesDockerPath}:/data/packages:ro"
+  mirror-catalog:
+    volumes:
+      - "${VerdaccioStorageDockerPath}:/mirror/npm:ro"
+      - "${PypiPackagesDockerPath}:/mirror/pypi:ro"
+  mirror-updates:
+    volumes:
+      - "${VerdaccioStorageDockerPath}:/mirror/npm"
+      - "${PypiPackagesDockerPath}:/mirror/pypi"
+      - "${UpdateState}:/state"
 "@
   [System.IO.File]::WriteAllText($TestOverride, $overrideContent, (New-Object System.Text.UTF8Encoding($false)))
 }
@@ -173,6 +201,7 @@ switch ($Action) {
     Invoke-TestCompose @("up", "-d", "--wait")
     Write-Host ""
     Write-Host "Local test environment is UP:"
+    Write-Host "  Resource catalog : http://127.0.0.1:18089"
     Write-Host "  SkillHub Web UI  : http://localhost:$WebPort"
     Write-Host "  SkillHub API     : http://127.0.0.1:$ApiPort"
     Write-Host "  Offline Verdaccio: http://127.0.0.1:$VerdaccioPort"

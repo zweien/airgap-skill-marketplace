@@ -7,8 +7,9 @@
 // refresh the browser (no container restart required):
 // =============================================================================
 window.PORTAL_CONFIG = {
-  siteTitle: "内网研发镜像站 & Skill 市场",
-  siteSubtitle: "纯离线 Agent Skill 市场、npm (Verdaccio) 与 PyPI (pypiserver) 统一接入导航",
+  siteTitle: "内网研发镜像站",
+  // Use kind:name, including namespace for skills and suites. Missing items are skipped.
+  featured: ["skill:global/ppt-master", "npm:playwright", "python:openpyxl", "python:python-docx", "npm:@astron-team/skillhub"],
   orgNotice: "本站点仅供内网研发环境使用，所有包与 Skill 均经离线同步与校验。如需补充新包或新 Skill，请联系平台管理员。",
   skillhubUrl: "",      // e.g. "https://skillhub.internal.example.com"
   npmRegistryUrl: "",   // e.g. "https://npm.internal.example.com"

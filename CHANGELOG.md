@@ -5,6 +5,19 @@ All notable changes to **Air-Gap Skill Marketplace** are documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and release numbers use [SemVer](https://semver.org/spec/v2.0.0.html) syntax.
 
+## [20261229.162727.607] - 2026-12-29
+
+### Added
+
+- Unified IDRL catalog for npm, Python, public Skills, Suites and DSH plugins, including versioned install commands and links to upstream details.
+- Public category rankings, top ten lists and version-level download counts where available. SkillHub supplies Skill downloads and Suite installs. DSH plugins share their npm package counts.
+- Dependency requests, batch collection and offline import, plus executable ZIP updates with verification, preflight checks and rollback.
+- Windows and Linux x64 setup for uv and uvx with persistent user settings, CPython 3.10 through 3.14 mirror support and pinned Windows project dependencies.
+
+### Changed
+
+- The download gateway reuses the existing web image and registry ports. Schedule a brief maintenance window for the [ranking upgrade](./online/download-update.md). npm and Python counts start when the gateway is enabled.
+
 ## [20261209.70528.203] - 2026-12-09
 
 ### Changed

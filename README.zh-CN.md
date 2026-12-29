@@ -2,6 +2,12 @@
 
 # Air-Gap Skill Marketplace
 
+[统一资源目录与离线升级](./docs/mirror-portal-update.md) · [检索与安装流程](./docs/mirror-portal-design.md) · [下载排行与统计](./online/download-update.md) · [uv 用户配置与增量升级](./online/uv-user-config.md)
+
+缺少 npm 或 Python 包时可在「依赖申请」提交需求。管理员在「更新管理」汇总导出，外网双击 `online/build-requests.cmd` 采集，回到内网校验导入。详见[申请和导入说明](./docs/mirror-portal-update.md#从页面申请和导入依赖)。
+
+打开镜像站（默认端口 `18089`）即可搜索 npm 包、Python 包、公开 Skill 与套件、DSH 插件，并复制指定版本的安装命令。目录服务复用已有 pypiserver 镜像。日常依赖包导入后自动刷新，门户升级包单独交付。
+
 **面向纯内网（无互联网）环境的 Agent Skill 市场一键离线打包、依赖增量同步与客户端适配方案。**
 
 [![CI](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/zweien/airgap-skill-marketplace/actions/workflows/ci.yml)
